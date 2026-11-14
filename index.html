@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Injurio">
+<title>Injurio</title>
+<style>
+  /* Farben nur über diese Variablen – Hell/Dunkel folgt der Geräteeinstellung */
+  :root {
+    --bg: #f1f5f9; --card: #ffffff; --surface-2: #f8fafc; --border: #dbe3ec; --control-border: #7d8ba1;
+    --text: #0f172a; --muted: #55657a;
+    --accent: #0f766e; --accent-soft: #e6f4f2; --danger: #dc2626; --danger-soft: #fee2e2;
+    --work: #15803d; --rest: #1d4ed8; --prep: #b45309;
+    --fig: #0f172a; --fig-far: #94a3b8; --prop: #b7791f; --mat: #38bdf8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b1220; --card: #151e2e; --surface-2: #1b2638; --border: #2a374b; --control-border: #6b7a90;
+      --text: #f1f5f9; --muted: #a3b1c4;
+      --accent: #2dd4bf; --accent-soft: #12332f; --danger: #f87171; --danger-soft: #45191b;
+      --work: #4ade80; --rest: #7aa7ff; --prep: #fbbf24;
+      --fig: #f1f5f9; --fig-far: #64748b; --prop: #d9a441; --mat: #0ea5e9;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); color: var(--text); font: 17px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+  button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+  h1, h2, h3 { margin: 0; line-height: 1.2; }
+  .muted { color: var(--muted); }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 16px 16px calc(28px + env(safe-area-inset-bottom)); }
+  .head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+  .head h1 { font-size: 30px; letter-spacing: -.5px; }
+  .head h1 span { color: var(--accent); }
+  .head .sp { flex: 1; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+  .card h2 { font-size: 19px; margin-bottom: 4px; }
+  .card h2 small { font-weight: 500; color: var(--muted); font-size: 15px; }
+  .card > p { margin: 0 0 12px; color: var(--muted); font-size: 15px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-height: 46px; padding: 8px 16px; border-radius: 999px; border: 1.5px solid var(--control-border); background: var(--card); font-weight: 600; }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  .chip.inj.on { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .chip:disabled { opacity: .4; text-decoration: line-through; cursor: default; }
+  .chip.fixed { opacity: .7; cursor: default; }
+  .btn { min-height: 50px; padding: 10px 20px; border-radius: 12px; border: 1.5px solid var(--control-border); background: var(--card); font-weight: 650; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  .btn.big { width: 100%; min-height: 60px; font-size: 20px; }
+  .btn.icon { min-width: 50px; padding: 8px 12px; }
+  .btn.off { opacity: .45; }
+  .inj-grid { display: grid; grid-template-columns: 200px 1fr; gap: 16px; align-items: center; }
+  .bodymap { width: 100%; max-height: 300px; }
+  .bodymap .bm { stroke: var(--fig-far); stroke-width: 9; stroke-linecap: round; fill: none; }
+  .bodymap .bmh { fill: var(--fig-far); }
+  .bodymap .hot { fill: var(--card); stroke: var(--control-border); stroke-width: 2; cursor: pointer; }
+  .bodymap .hot.on { fill: var(--danger); stroke: var(--danger); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .stepper { display: flex; align-items: center; gap: 14px; }
+  .stepper b { font-size: 30px; min-width: 40px; text-align: center; font-variant-numeric: tabular-nums; }
+  .note { background: var(--accent-soft); border-radius: 12px; padding: 10px 14px; font-size: 15px; margin-top: 12px; }
+  .note.warn { background: var(--danger-soft); }
+  .sub { font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); margin: 14px 0 8px; }
+  .foot { text-align: center; font-size: 13px; color: var(--muted); margin-top: 18px; }
+  /* Figuren */
+  svg.fig { display: block; width: 100%; height: auto; background: var(--surface-2); border-radius: 14px; }
+  .fig line, .fig circle, .fig rect, .fig path { vector-effect: none; }
+  .fig .n { stroke: var(--fig); stroke-width: 5; stroke-linecap: round; fill: none; }
+  .fig .f { stroke: var(--fig-far); stroke-width: 5; stroke-linecap: round; fill: none; }
+  .fig .hd { fill: var(--fig); }
+  .fig .pg { stroke: var(--control-border); stroke-width: 1.5; stroke-linecap: round; }
+  .fig .pf { fill: var(--prop); }
+  .fig .pl { stroke: var(--prop); stroke-width: 3; stroke-linecap: round; fill: none; }
+  .fig .pt { stroke: var(--prop); stroke-width: 1.6; stroke-linecap: round; }
+  .fig .pd { stroke: var(--prop); stroke-width: 1.5; stroke-dasharray: 3 3; opacity: .6; }
+  .fig .pm { fill: var(--mat); opacity: .75; }
+  /* Plan */
+  .row { display: grid; grid-template-columns: 150px 1fr auto; gap: 14px; align-items: start; padding: 12px 0; border-top: 1px solid var(--border); }
+  .row:first-of-type { border-top: 0; }
+  .row h3 { font-size: 18px; }
+  .tag { display: inline-block; font-size: 13px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); margin: 4px 6px 0 0; }
+  .tag.eq { background: var(--surface-2); color: var(--prop); border: 1px solid var(--border); }
+  details { margin-top: 8px; font-size: 15px; }
+  summary { cursor: pointer; color: var(--accent); font-weight: 600; min-height: 32px; }
+  ul.cues { margin: 6px 0; padding-left: 20px; }
+  ul.cues li { margin: 3px 0; }
+  .variants { font-size: 15px; display: grid; gap: 4px; margin-top: 6px; }
+  .variants b { color: var(--muted); }
+  .setup { background: color-mix(in srgb, var(--prop) 16%, transparent); border-left: 4px solid var(--prop); border-radius: 8px; padding: 8px 12px; font-size: 15px; margin-top: 8px; }
+  .planbar { position: sticky; bottom: 0; display: flex; gap: 10px; padding: 12px 0 calc(4px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 30%); }
+  .planbar .btn.primary { flex: 1; font-size: 19px; }
+  /* Training */
+  .run { --ph: var(--work); position: fixed; inset: 0; display: grid; grid-template-rows: auto 1fr auto; background: var(--bg); padding: calc(10px + env(safe-area-inset-top)) 16px calc(10px + env(safe-area-inset-bottom)); gap: 10px; }
+  .run[data-phase="rest"] { --ph: var(--rest); }
+  .run[data-phase="prep"], .run[data-phase="switch"] { --ph: var(--prep); }
+  .bar { height: 10px; border-radius: 99px; background: var(--border); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 99px; }
+  .bar.step { height: 14px; margin: 8px 0 10px; }
+  .bar.step i { background: var(--ph); }
+  .run-meta { display: flex; justify-content: space-between; font-size: 15px; color: var(--muted); margin-top: 5px; font-variant-numeric: tabular-nums; }
+  .run-main { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; min-height: 0; align-items: center; }
+  .run-fig { min-width: 0; }
+  .run-fig svg.fig { border: 4px solid var(--ph); max-height: 62vh; }
+  .run-info { min-width: 0; overflow: auto; max-height: 100%; }
+  .phase { display: inline-block; background: var(--ph); color: var(--bg); font-weight: 800; letter-spacing: 1px; text-transform: uppercase; font-size: 15px; padding: 4px 14px; border-radius: 999px; }
+  .run-info ul.cues { font-size: clamp(17px, 1.9vw, 21px); }
+  .run-info h2 { font-size: clamp(24px, 3.4vw, 38px); margin-top: 8px; }
+  .count { font-size: clamp(90px, 15vw, 190px); font-weight: 800; line-height: .95; color: var(--ph); font-variant-numeric: tabular-nums; letter-spacing: -3px; margin-top: 4px; }
+  .count small { font-size: .28em; letter-spacing: 0; color: var(--muted); font-weight: 650; margin-left: 10px; }
+  .run.paused .count { opacity: .35; }
+  .run-ctl { display: flex; gap: 10px; }
+  .run-ctl .btn { flex: 1; min-height: 58px; font-size: 18px; }
+  .run-ctl .btn.main { flex: 2; background: var(--ph); border-color: var(--ph); color: var(--bg); }
+  .run-ctl .btn.slim { flex: 0 0 auto; }
+  .done { text-align: center; padding-top: 8vh; }
+  .done .big { font-size: 80px; }
+  .stats { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin: 22px 0; }
+  .stats div { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px 22px; min-width: 130px; }
+  .stats b { display: block; font-size: 34px; color: var(--accent); }
+  #toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 10px 18px; border-radius: 12px; font-weight: 600; z-index: 9; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  #toast.show { opacity: 1; }
+  @media (max-width: 760px), (orientation: portrait) {
+    .run-main { grid-template-columns: 1fr; align-content: start; overflow: auto; gap: 10px; }
+    .run-fig svg.fig { max-height: 34vh; width: auto; max-width: 100%; margin: 0 auto; }
+    .run-info { overflow: visible; }
+  }
+  @media (max-width: 640px) {
+    .inj-grid, .two { grid-template-columns: 1fr; }
+    .bodymap { max-height: 220px; }
+    .row { grid-template-columns: 96px 1fr; }
+    .row .btn { grid-column: 1 / -1; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ Einstellungen ============ -->
+<div id="scrSetup" class="wrap">
+  <div class="head">
+    <h1>Injur<span>io</span></h1>
+    <div class="muted">Geleitetes Training trotz Verletzung</div>
+    <div class="sp"></div>
+    <button class="btn icon" id="btnSnd" aria-label="Töne ein/aus">🔔</button>
+    <button class="btn icon" id="btnVoice" aria-label="Sprachansage ein/aus">🗣️</button>
+  </div>
+
+  <div class="card">
+    <h2>1 · Was ist verletzt? <small>(antippen)</small></h2>
+    <p>Übungen, die diese Körperstellen belasten, werden weggelassen.</p>
+    <div class="inj-grid">
+      <svg class="bodymap" id="bodymap" viewBox="30 4 140 236" role="group" aria-label="Körperkarte"></svg>
+      <div>
+        <div class="chips" id="injChips"></div>
+        <div class="note" id="injNote"></div>
+        <div class="note warn">Nur schmerzfrei trainieren. Bei Schmerzen sofort abbrechen. Anweisungen von Ärztin, Arzt oder Physio gehen immer vor. Bei Gehirnerschütterung, Fieber oder Krankheit: kein Training.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2 · Welches Material steht zur Verfügung?</h2>
+    <p>Matte und Wand werden vorausgesetzt.</p>
+    <div class="chips" id="eqChips"></div>
+  </div>
+
+  <div class="card">
+    <h2>3 · Workout</h2>
+    <p>Vorlage wählen – die Muskelgruppen lassen sich danach einzeln an- und abwählen.</p>
+    <div class="chips" id="tplChips"></div>
+    <div class="sub">Muskelgruppen (Anzahl passender Übungen)</div>
+    <div class="chips" id="grpChips"></div>
+  </div>
+
+  <div class="card two">
+    <div>
+      <h2>4 · Dauer</h2>
+      <div class="chips" id="durChips" style="margin-top:10px"></div>
+    </div>
+    <div>
+      <h2>5 · Sätze pro Muskelgruppe</h2>
+      <div class="stepper" style="margin-top:10px">
+        <button class="btn icon" id="setsMinus" aria-label="weniger">−</button>
+        <b id="setsVal">3</b>
+        <button class="btn icon" id="setsPlus" aria-label="mehr">+</button>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn primary big" id="btnBuild">Workout zusammenstellen</button>
+  <div class="foot">Es werden keine persönlichen Daten gespeichert – nur Material, Dauer, Sätze und Ton-Einstellung auf diesem Gerät.
+    <div id="appVersionLabel" class="version-label">v2026-11-14.1</div>
+  </div>
+</div>
+
+<!-- ============ Plan ============ -->
+<div id="scrPlan" class="wrap" hidden>
+  <div class="head">
+    <h1>Dein Workout</h1>
+    <div class="sp"></div>
+    <div class="muted" id="planMeta"></div>
+  </div>
+  <div id="planNote"></div>
+  <div class="card" id="planList"></div>
+  <div class="planbar">
+    <button class="btn" id="btnBack">← Zurück</button>
+    <button class="btn" id="btnShuffle">🎲 Neu mischen</button>
+    <button class="btn primary" id="btnStart">▶ Training starten</button>
+  </div>
+</div>
+
+<!-- ============ Training ============ -->
+<div id="scrRun" class="run" hidden>
+  <div>
+    <div class="bar"><i id="rBar"></i></div>
+    <div class="run-meta"><span id="rPos"></span><span id="rLeft"></span></div>
+  </div>
+  <div class="run-main">
+    <div class="run-fig">
+      <svg id="rFig" class="fig" viewBox="0 0 200 140"></svg>
+      <div id="rSetup" class="setup" hidden></div>
+    </div>
+    <div class="run-info">
+      <span class="phase" id="rPhase"></span>
+      <h2 id="rName"></h2>
+      <div class="muted" id="rSet"></div>
+      <div class="count" id="rCount"></div>
+      <div class="bar step"><i id="rStep"></i></div>
+      <ul class="cues" id="rCues"></ul>
+      <div class="variants" id="rVar"></div>
+    </div>
+  </div>
+  <div class="run-ctl">
+    <button class="btn slim" id="rQuit" aria-label="Training beenden">✕</button>
+    <button class="btn" id="rPrev">⏮ Zurück</button>
+    <button class="btn main" id="rPause">⏸ Pause</button>
+    <button class="btn" id="rPlus">+15 s</button>
+    <button class="btn" id="rNext">Überspringen ⏭</button>
+    <button class="btn slim icon" id="rSnd" aria-label="Töne ein/aus">🔔</button>
+    <button class="btn slim icon" id="rVoice" aria-label="Sprachansage ein/aus">🗣️</button>
+  </div>
+</div>
+
+<!-- ============ Fertig ============ -->
+<div id="scrDone" class="wrap done" hidden>
+  <div class="big">🎉</div>
+  <h1>Geschafft!</h1>
+  <p class="muted">Stark – du hast trotz Verletzung trainiert.</p>
+  <div class="stats" id="doneStats"></div>
+  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+    <button class="btn" id="btnAgain">Gleiches Workout nochmals</button>
+    <button class="btn primary" id="btnNew">Neues Workout</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* =====================================================================
+   DATEN
+   ===================================================================== */
+const REGIONS = { nacken: "Nacken", schulter: "Schulter", ellbogen: "Ellbogen", hand: "Handgelenk / Hand", ruecken: "Rücken", huefte: "Hüfte / Leiste", knie: "Knie", fuss: "Fuss / Sprunggelenk" };
+const EQUIP = { bank: "Langbank", sprossen: "Sprossenwand", reck: "Reck / Klimmzugstange", kasten: "Schwedenkasten", trx: "TRX" };
+const GROUPS = { beine: "Beine", gesaess: "Gesäss & Beinrückseite", rumpf: "Bauch & Rumpf", ruecken: "Unterer Rücken", druecken: "Brust, Schultern & Trizeps", ziehen: "Oberer Rücken & Bizeps" };
+const ORDER = ["beine", "druecken", "rumpf", "gesaess", "ziehen", "ruecken"];
+const TEMPLATES = {
+  alle: { n: "Alles, was geht", g: ORDER },
+  ober: { n: "Oberkörper", g: ["druecken", "ziehen", "rumpf"] },
+  unter: { n: "Unterkörper", g: ["beine", "gesaess"] },
+  rumpf: { n: "Rumpf & Rücken", g: ["rumpf", "ruecken", "gesaess"] },
+  eigen: { n: "Eigene Auswahl", g: null }
+};
+const DURATIONS = [10, 15, 20, 30, 45];
+
+const TRX_HOCH = "TRX an einer der obersten Sprossen einhängen (über Kopfhöhe, ca. 2–2,2 m) und prüfen, ob es hält. Die Griffe hängen dann etwa auf Hüfthöhe.";
+const TRX_TIEF = "TRX an einer der obersten Sprossen einhängen (ca. 2–2,2 m). Gurte verlängern, bis die Schlaufen 20–30 cm über dem Boden hängen (Mitte Wade).";
+const BANK_FIX = "Langbank (oder Kasten) an die Wand stellen, damit nichts wegrutscht.";
+
+/* Pose: Hüfte (hx,hy), Rumpfwinkel t (0 = aufrecht, 90 = Kopf nach rechts, −90 = Kopf nach links),
+   Hände a1/a2 und Füsse f1/f2 als [x,y] (nah / fern); [dx,dy,1] = relativ zur Schulter. Boden bei y = 123. */
+const P = (hx, hy, t, a1, a2, f1, f2, o) => Object.assign({ h: [hx, hy], t, a: [a1, a2 || a1], f: [f1, f2 || f1] }, o || {});
+const HP = P(100.2, 101.9, 69.3, [132, 120], 0, [60, 117]);          // Liegestützposition
+const QUAD = P(78, 96, 81, [112, 120], 0, [56, 116]);                // Vierfüssler
+const MAT = ["mat", 36, 132];
+
+const EX = [
+  /* ---------- Beine ---------- */
+  { id: "kniebeuge", n: "Kniebeuge", g: "beine", x: ["knie", "fuss", "huefte"], r: 12, tp: [2, 1.5],
+    f: [P(100, 76, 0, [3, 30, 1], 0, [98, 120], [103, 120]), P(88, 99, 32, [28, 0, 1], 0, [98, 120], [103, 120])],
+    c: ["Füsse schulterbreit, Fussspitzen leicht nach aussen", "Gesäss nach hinten-unten schieben, wie auf einen Stuhl sitzen", "Knie zeigen Richtung Fussspitzen, Rücken bleibt gerade"],
+    e: "Nur bis zur halben Tiefe gehen oder auf eine Langbank absitzen", s2: "Unten 2 Sekunden halten" },
+  { id: "ausfallschritt", n: "Ausfallschritt rückwärts", g: "beine", x: ["knie", "fuss", "huefte"], r: 12, tp: [1.5, 1.5],
+    f: [P(100, 76, 0, [6, 26, 1], 0, [98, 120], [103, 120]), P(92, 96, 4, [6, 26, 1], 0, [104, 120], [70, 116]), P(92, 96, 4, [6, 26, 1], 0, [70, 116], [104, 120])],
+    c: ["Grosser Schritt nach hinten, hinteres Knie Richtung Boden senken", "Vorderes Knie bleibt über dem Fuss", "Oberkörper aufrecht, abwechselnd links und rechts"],
+    e: "Kleinerer Schritt, weniger tief – oder an der Wand festhalten", s2: "Hinteren Fuss auf die Langbank legen und pro Seite arbeiten" },
+  { id: "wandsitz", n: "Wandsitz", g: "beine", x: ["knie", "fuss", "huefte"], hold: 30,
+    f: [P(76, 98, 0, [14, 30, 1], 0, [98, 120], [101, 120])], p: [["wall", 73, -1]],
+    c: ["Rücken flach an die Wand, Knie im rechten Winkel", "Füsse hüftbreit, Knie über den Fersen", "Ruhig weiteratmen"],
+    e: "Höher sitzen (Knie weniger gebeugt)", s2: "Arme nach vorne strecken oder ein Bein leicht anheben" },
+  { id: "stepup", n: "Aufsteiger (Step-up)", g: "beine", x: ["knie", "fuss", "huefte"], eq: "bank|kasten", sd: 1, r: 8, tp: [1.5, 1.5],
+    f: [P(96, 78, 10, [3, 30, 1], 0, [112, 98], [90, 120]), P(114, 54, 0, [3, 30, 1], 0, [112, 98], [117, 98])], p: [["bench", 104, 34, 101]],
+    c: ["Ganzen Fuss auf die Bank stellen", "Über das obere Bein hochdrücken, nicht vom Boden abstossen", "Langsam und kontrolliert wieder absteigen"],
+    e: "Mit einer Hand an der Wand abstützen", s2: "Oben das freie Knie hochziehen und 3 Sekunden lang absteigen", su: BANK_FIX },
+  { id: "wadenheben", n: "Wadenheben", g: "beine", x: ["fuss"], r: 15, tp: [1, 1.5],
+    f: [P(100, 76, 0, [126, 50], 0, [100, 120], [103, 120]), P(100, 71, 0, [126, 46], 0, [100, 115], [103, 115], { fa: 45 })], p: [["wall", 129, 1]],
+    c: ["Hände zur Stabilisierung an die Wand", "Fersen so hoch wie möglich heben, kurz halten", "Langsam wieder absenken"],
+    e: "Weniger hoch, dafür ruhig", s2: "Einbeinig ausführen" },
+  { id: "beinstrecken", n: "Beinstrecken im Sitzen", g: "beine", x: ["knie"], eq: "bank|kasten", sd: 1, r: 12, tp: [1.5, 1.5],
+    f: [P(95, 96, 0, [2, 30, 1], 0, [117, 117], [119, 117]), P(95, 96, 0, [2, 30, 1], 0, [138, 97], [119, 117])], p: [["bench", 78, 36, 101]],
+    c: ["Aufrecht auf der Bank sitzen, Hände stützen neben dem Gesäss", "Ein Bein strecken, bis es waagrecht ist, Fussspitze anziehen", "Oben 1 Sekunde halten, langsam senken"],
+    e: "Bein nur so weit strecken, wie es angenehm ist", s2: "Oben 3 Sekunden halten" },
+  { id: "beinheben_gestreckt", n: "Gestrecktes Beinheben", g: "beine", x: ["huefte"], sd: 1, r: 12, tp: [1.5, 1.5],
+    f: [P(95, 117, -90, [91, 119], 0, [139, 117], [118, 120]), P(95, 117, -90, [91, 119], 0, [129, 88], [118, 120])], p: [MAT],
+    c: ["Rückenlage, ein Bein aufgestellt, das andere gestreckt", "Gestrecktes Bein bis auf Kniehöhe des anderen heben", "Oberschenkel anspannen, Knie bleibt gestreckt, langsam senken"],
+    e: "Bein weniger hoch heben", s2: "Oben 3 Sekunden halten, Bein unten nicht ablegen" },
+  { id: "trx_squat", n: "TRX-Kniebeuge", g: "beine", x: ["knie", "fuss", "huefte", "hand"], eq: "trx", r: 12, tp: [2, 2],
+    f: [P(100, 76, -4, [124, 56], 0, [104, 120], [107, 120]), P(86, 102, 0, [114, 62], 0, [104, 120], [107, 120])], p: [["ladder", 168], ["trx", [166, 20], "a"]],
+    c: ["Griffe fassen, Arme fast gestreckt, Gurte leicht gespannt", "Gesäss weit nach hinten-unten, Gewicht auf den Fersen", "Mit den Armen nur so viel helfen wie nötig"],
+    e: "Stärker mit den Armen mitziehen", s2: "Einbeinig mit TRX-Hilfe", su: TRX_HOCH + " Gesicht zur Sprossenwand, etwa 1 m Abstand." },
+
+  /* ---------- Gesäss & Beinrückseite ---------- */
+  { id: "bridge", n: "Beckenheben (Brücke)", g: "gesaess", x: ["huefte", "ruecken"], r: 12, tp: [1.5, 2],
+    f: [P(92, 117, -90, [88, 119], 0, [116, 120], [119, 120]), P(89, 103, -114, [88, 119], 0, [116, 120], [119, 120], { hd: 24 })], p: [MAT],
+    c: ["Rückenlage, Füsse hüftbreit aufgestellt, Arme neben dem Körper", "Becken heben, bis Knie, Hüfte und Schultern eine Linie bilden", "Oben Gesäss fest anspannen, langsam senken"],
+    e: "Weniger hoch heben", s2: "Einbeinig: ein Bein gestreckt in der Luft halten" },
+  { id: "seitheben", n: "Seitliches Beinheben", g: "gesaess", x: ["huefte"], sd: 1, r: 12, tp: [1.5, 1.5],
+    f: [P(95, 115, -90, [75, 120], [-12, 3, 1], [139, 112], [139, 118]), P(95, 115, -90, [75, 120], [-12, 3, 1], [131, 90], [139, 118])], p: [MAT],
+    c: ["Seitenlage, Körper in einer geraden Linie, Kopf auf dem unteren Arm", "Oberes Bein gestreckt anheben, Fussspitze zeigt nach vorne", "Becken nicht nach hinten kippen, langsam senken"],
+    e: "Unteres Bein anwinkeln für mehr Stabilität", s2: "Oben 2 Sekunden halten, Bein unten nicht ablegen" },
+  { id: "donkey", n: "Bein-Kick im Vierfüssler", g: "gesaess", x: ["knie", "hand", "huefte", "schulter"], sd: 1, r: 12, tp: [1.5, 1.5],
+    f: [QUAD, P(78, 96, 81, [112, 120], 0, [56, 74], [56, 116])], p: [MAT],
+    c: ["Vierfüsslerstand: Hände unter den Schultern, Knie unter der Hüfte", "Ein Bein angewinkelt nach hinten-oben schieben, Fusssohle zur Decke", "Rücken bleibt gerade – kein Hohlkreuz"],
+    e: "Bein weniger hoch heben", s2: "Oben 2 Sekunden halten" },
+  { id: "hipthrust", n: "Hüftheben an der Langbank", g: "gesaess", x: ["huefte", "ruecken", "knie"], eq: "bank|kasten", r: 12, tp: [1.5, 2],
+    eb: -1,
+    f: [P(97, 117, -55, [93, 110], 0, [124, 120], [127, 120]), P(104, 98, -90, [100, 92], 0, [124, 120], [127, 120])], p: [["bench", 40, 34, 101]],
+    c: ["Schulterblätter auf der Bankkante, Füsse hüftbreit aufgestellt", "Hüfte hochdrücken, bis Oberkörper und Oberschenkel waagrecht sind", "Kinn leicht zur Brust, oben Gesäss anspannen"],
+    e: "Beckenheben am Boden ausführen", s2: "Oben 3 Sekunden halten oder einbeinig", su: BANK_FIX },
+  { id: "beinheben_bauch", n: "Beinheben in Bauchlage", g: "gesaess", x: ["ruecken", "huefte"], r: 16, tp: [1, 1],
+    f: [P(100, 117, 90, [30, 1, 1], 0, [56, 117]), P(100, 117, 90, [30, 1, 1], 0, [58, 104], [56, 117]), P(100, 117, 90, [30, 1, 1], 0, [56, 117], [58, 104])], p: [MAT],
+    c: ["Bauchlage, Arme locker nach vorne ablegen, Stirn am Boden", "Abwechselnd ein gestrecktes Bein wenige Zentimeter anheben", "Becken bleibt am Boden, Gesäss anspannen"],
+    e: "Bein nur minimal anheben", s2: "Beide Beine gleichzeitig anheben und 2 Sekunden halten" },
+  { id: "trx_curl", n: "TRX-Beinbeuger", g: "gesaess", x: ["knie", "huefte", "ruecken", "fuss"], eq: "trx", r: 10, tp: [1.5, 2],
+    f: [P(81, 110, -102, [77, 119], 0, [124, 104], 0, { hd: 10 }), P(79, 102, -116, [77, 119], 0, [102, 104], 0, { hd: 22 })], p: [["ladder", 172], ["trx", [170, 20], "f"]],
+    c: ["Rückenlage, Fersen in den Schlaufen, Hüfte anheben", "Fersen zum Gesäss ziehen, Hüfte bleibt oben", "Langsam wieder strecken, Arme drücken in den Boden"],
+    e: "Hüfte am Boden lassen und nur die Fersen heranziehen", s2: "Hüfte zwischen den Wiederholungen nie ablegen", su: TRX_TIEF + " Rückenlage, Füsse Richtung Sprossenwand." },
+
+  /* ---------- Bauch & Rumpf ---------- */
+  { id: "plank", n: "Unterarmstütz (Plank)", g: "rumpf", x: ["schulter", "ellbogen", "ruecken", "fuss"], hold: 30,
+    f: [P(97.4, 110.3, 81, [146, 119], 0, [55, 117])], p: [MAT],
+    c: ["Ellbogen unter den Schultern, Körper bildet eine gerade Linie", "Bauch und Gesäss fest anspannen – kein Hohlkreuz", "Blick zum Boden, ruhig atmen"],
+    e: "Knie am Boden abstellen", s2: "Abwechselnd einen Fuss wenige Zentimeter anheben" },
+  { id: "seitstuetz", n: "Seitstütz", g: "rumpf", x: ["schulter", "ellbogen"], sd: 1, hold: 20,
+    f: [P(97.4, 110.3, 81, [0, -29, 1], [146, 119], [55, 117])], p: [MAT],
+    c: ["Seitlich auf den Unterarm stützen, Ellbogen unter der Schulter", "Hüfte hochdrücken: Kopf, Hüfte und Füsse bilden eine Linie", "Oberer Arm zeigt zur Decke oder liegt auf der Hüfte"],
+    e: "Unteres Knie am Boden abstellen", s2: "Oberes Bein anheben" },
+  { id: "crunch", n: "Crunch", g: "rumpf", x: ["nacken", "ruecken"], r: 12, tp: [1.5, 1.5],
+    f: [P(95, 117, -90, [-8, -6, 1], 0, [120, 120], [123, 120]), P(95, 117, -68, [-8, -6, 1], 0, [120, 120], [123, 120])], p: [MAT],
+    c: ["Rückenlage, Füsse aufgestellt, Hände an den Schläfen", "Schulterblätter vom Boden abheben, unterer Rücken bleibt liegen", "Kinn nicht auf die Brust ziehen – Blick schräg nach oben"],
+    e: "Hände auf den Oberschenkeln Richtung Knie schieben", s2: "Oben 2 Sekunden halten" },
+  { id: "deadbug", n: "Käfer (Dead Bug)", g: "rumpf", x: ["huefte"], r: 12, tp: [2, 2],
+    f: [P(95, 117, -90, [0, -30, 1], 0, [117, 95]), P(95, 117, -90, [-29, -6, 1], [0, -30, 1], [117, 95], [138, 110]), P(95, 117, -90, [0, -30, 1], [-29, -6, 1], [138, 110], [117, 95])], p: [MAT],
+    c: ["Rückenlage, Arme zur Decke, Knie und Hüfte im rechten Winkel", "Gegengleich einen Arm und ein Bein langsam Richtung Boden strecken", "Unterer Rücken bleibt die ganze Zeit am Boden"],
+    e: "Nur die Beine bewegen, Arme bleiben oben", s2: "Arm und Bein knapp über dem Boden 2 Sekunden halten" },
+  { id: "beinsenken", n: "Beinsenken in Rückenlage", g: "rumpf", x: ["ruecken", "huefte"], r: 10, tp: [2.5, 1.5],
+    f: [P(95, 117, -90, [91, 119], 0, [97, 73]), P(95, 117, -90, [91, 119], 0, [137, 108])], p: [MAT],
+    c: ["Rückenlage, Hände neben oder unter dem Gesäss", "Gestreckte Beine langsam senken – nur so weit, wie der Rücken am Boden bleibt", "Ohne Schwung wieder nach oben führen"],
+    e: "Knie anwinkeln oder nur ein Bein senken", s2: "Beine bis knapp über den Boden senken" },
+  { id: "russian", n: "Russian Twist", g: "rumpf", x: ["ruecken", "huefte"], r: 16, tp: [1, 1],
+    f: [P(90, 116, -30, [100, 98], 0, [122, 120], [125, 120]), P(90, 116, -30, [84, 110], 0, [122, 120], [125, 120])], p: [MAT],
+    c: ["Sitzen, Oberkörper leicht zurücklehnen, Rücken gerade", "Hände zusammen, Oberkörper abwechselnd nach links und rechts drehen", "Hände tippen jeweils neben der Hüfte auf den Boden"],
+    e: "Weniger weit zurücklehnen", s2: "Füsse vom Boden abheben" },
+  { id: "bergsteiger", n: "Bergsteiger", g: "rumpf", x: ["hand", "ellbogen", "schulter", "knie", "fuss", "huefte"], r: 20, tp: [0.5, 0.5],
+    f: [HP, P(100.2, 101.9, 69.3, [132, 120], 0, [96, 116], [60, 117]), P(100.2, 101.9, 69.3, [132, 120], 0, [60, 117], [96, 116])],
+    c: ["Liegestützposition, Hände unter den Schultern", "Abwechselnd ein Knie zügig Richtung Brust ziehen", "Gesäss bleibt tief, Rumpf angespannt"],
+    e: "Langsam Schritt für Schritt oder Hände auf eine Langbank", s2: "Tempo erhöhen" },
+  { id: "knieheben", n: "Knieheben im Hang", g: "rumpf", x: ["schulter", "hand", "ellbogen", "huefte"], eq: "sprossen|reck", r: 10, tp: [1.5, 2], gy: 136,
+    f: [P(100, 74, 0, [100, 12], [102, 12], [100, 118], [102, 118], { fa: 60 }), P(100, 74, 0, [100, 12], [102, 12], [114, 96], [116, 96], { fa: 30 })], p: [["ladder", 91], ["bar", 101, 12]],
+    c: ["An einer hohen Sprosse hängen, Rücken zur Wand", "Knie ohne Schwung bis auf Hüfthöhe hochziehen", "Langsam senken, nicht pendeln"],
+    e: "Abwechselnd nur ein Knie heben", s2: "Beine gestreckt bis zur Waagrechten heben", su: "Sprosse oder Stange wählen, an der die Füsse im Hang den Boden knapp nicht berühren. Matte darunter legen." },
+
+  /* ---------- Unterer Rücken ---------- */
+  { id: "superman", n: "Rückenstrecker (Superman)", g: "ruecken", x: ["ruecken", "nacken", "schulter"], r: 10, tp: [1.5, 2],
+    f: [P(100, 117, 90, [164, 118], 0, [56, 117]), P(100, 117, 78, [28, -8, 1], 0, [57, 108])], p: [MAT],
+    c: ["Bauchlage, Arme nach vorne gestreckt", "Arme, Brust und Beine gleichzeitig wenige Zentimeter anheben", "Blick zum Boden, Nacken bleibt lang; oben kurz halten"],
+    e: "Hände an die Schläfen nehmen oder nur den Oberkörper anheben", s2: "Oben 3 Sekunden halten" },
+  { id: "birddog", n: "Vierfüssler diagonal (Bird-Dog)", g: "ruecken", x: ["hand", "knie", "schulter"], r: 12, tp: [2, 2],
+    f: [QUAD, P(78, 96, 81, [30, -2, 1], [112, 120], [56, 116], [34, 96]), P(78, 96, 81, [112, 120], [30, -2, 1], [34, 96], [56, 116])], p: [MAT],
+    c: ["Vierfüsslerstand, Rücken gerade wie ein Tisch", "Gegengleich einen Arm und ein Bein strecken, bis sie waagrecht sind", "Hüfte bleibt ruhig – nicht aufdrehen; langsam wechseln"],
+    e: "Nur das Bein oder nur den Arm strecken", s2: "Ellbogen und Knie unter dem Körper zusammenführen, dann wieder strecken" },
+  { id: "schwimmer", n: "Schwimmer", g: "ruecken", x: ["ruecken", "nacken", "schulter"], r: 24, tp: [0.5, 0.5],
+    f: [P(100, 117, 80, [28, -8, 1], 0, [57, 110]), P(100, 117, 80, [27, -14, 1], [29, -2, 1], [56, 115], [58, 104]), P(100, 117, 80, [29, -2, 1], [27, -14, 1], [58, 104], [56, 115])], p: [MAT],
+    c: ["Bauchlage, Arme und Beine gestreckt leicht angehoben", "Gegengleich Arm und Bein in kleinen, zügigen Bewegungen heben und senken", "Blick zum Boden, Bauch bleibt angespannt"],
+    e: "Langsameres Tempo, zwischendurch ablegen", s2: "Arme und Beine berühren den Boden nie" },
+  { id: "goodmorning", n: "Rumpfbeuge (Good Morning)", g: "ruecken", x: ["ruecken", "huefte", "fuss"], r: 12, tp: [2, 2],
+    f: [P(100, 76, 0, [5, 8, 1], 0, [98, 120], [103, 120]), P(92, 78, 68, [-5, 7, 1], 0, [98, 120], [103, 120])],
+    c: ["Hüftbreiter Stand, Arme vor der Brust gekreuzt, Knie leicht gebeugt", "Gesäss nach hinten schieben, Oberkörper mit geradem Rücken vorneigen", "Bis fast zur Waagrechten, dann über das Gesäss aufrichten"],
+    e: "Weniger weit vorneigen", s2: "Arme gestreckt über den Kopf halten" },
+
+  /* ---------- Brust, Schultern & Trizeps ---------- */
+  { id: "liegestuetz", n: "Liegestütz", g: "druecken", x: ["hand", "ellbogen", "schulter", "fuss"], r: 10, tp: [2, 1.5],
+    f: [HP, P(102.1, 113.1, 84.7, [132, 120], 0, [60, 117])],
+    c: ["Hände etwas breiter als die Schultern, Körper gerade wie ein Brett", "Brust bis knapp über den Boden senken, Ellbogen schräg nach hinten", "Bauch und Gesäss bleiben angespannt"],
+    e: "Knie am Boden abstellen oder Hände auf eine Langbank", s2: "Unten 2 Sekunden halten" },
+  { id: "knieliegestuetz", n: "Knie-Liegestütz", g: "druecken", x: ["hand", "ellbogen", "schulter", "knie"], r: 10, tp: [2, 1.5],
+    f: [P(102.6, 107.1, 59.9, [132, 120], 0, [64, 109]), P(101.4, 115.3, 81, [132, 120], 0, [62, 106])], p: [MAT],
+    c: ["Knie am Boden, Hände etwas breiter als die Schultern", "Knie, Hüfte und Schultern bilden eine Linie – Gesäss nicht hochstrecken", "Brust bis knapp über den Boden senken"],
+    e: "Hände auf eine Langbank oder an die Wand", s2: "Normaler Liegestütz auf den Füssen" },
+  { id: "erhoeht", n: "Erhöhter Liegestütz", g: "druecken", x: ["hand", "ellbogen", "schulter", "fuss"], eq: "bank|kasten", r: 10, tp: [2, 1.5],
+    f: [P(101.4, 90.2, 51.4, [134, 98], 0, [68, 117]), P(104.4, 102.5, 68.4, [134, 98], 0, [68, 117])], p: [["bench", 120, 34, 101]],
+    c: ["Hände auf die Bank, Körper bildet eine gerade Linie", "Brust zur Bankkante senken, Ellbogen nah am Körper", "Kraftvoll hochdrücken, Hüfte hängt nicht durch"],
+    e: "Höhere Auflage (Kasten) wählen", s2: "Umgekehrt: Füsse auf die Bank, Hände am Boden", su: BANK_FIX },
+  { id: "wandliegestuetz", n: "Wand-Liegestütz", g: "druecken", x: ["hand", "ellbogen", "schulter", "fuss"], r: 12, tp: [2, 1.5],
+    f: [P(108.5, 80.6, 16.3, [147, 52], 0, [97, 120]), P(118.4, 81.7, 29.2, [147, 52], 0, [97, 120])], p: [["wall", 150, 1]],
+    c: ["Einen grossen Schritt vor der Wand stehen, Hände auf Schulterhöhe an die Wand", "Körper bleibt gerade, Brust zur Wand senken", "Fersen dürfen abheben"],
+    e: "Näher an die Wand stehen", s2: "Füsse weiter weg von der Wand" },
+  { id: "dips", n: "Dips an der Langbank", g: "druecken", x: ["hand", "ellbogen", "schulter"], eq: "bank|kasten", r: 10, tp: [2, 1.5],
+    f: [P(92, 102, 0, [90, 98], 0, [130, 120], [133, 120]), P(93, 116, 0, [90, 98], 0, [130, 120], [133, 120])], p: [["bench", 60, 34, 101]],
+    c: ["Hände neben dem Gesäss auf der Bankkante, Finger zeigen nach vorne", "Gesäss nah an der Bank senken, bis die Oberarme fast waagrecht sind", "Ellbogen zeigen nach hinten, Schultern weg von den Ohren"],
+    e: "Füsse näher heranstellen (Knie gebeugt)", s2: "Beine ganz strecken oder einen Fuss anheben", su: BANK_FIX },
+  { id: "trx_press", n: "TRX-Brustpresse", g: "druecken", x: ["hand", "ellbogen", "schulter", "fuss"], eq: "trx", r: 10, tp: [2, 1.5],
+    f: [P(88.6, 80.1, 25, [30, 2, 1], 0, [70, 120]), P(97.1, 85.3, 38, [8, 6, 1], 0, [70, 120])], p: [["ladder", 30], ["trx", [32, 22], "a"]],
+    c: ["Rücken zur Sprossenwand, Arme gestreckt, Körper gerade nach vorne lehnen", "Ellbogen beugen und die Brust zwischen die Hände senken", "Kraftvoll zurückdrücken, Rumpf bleibt fest"],
+    e: "Aufrechter stehen (Füsse weiter weg von der Wand)", s2: "Füsse näher zur Wand – der Körper wird flacher", su: TRX_HOCH + " Mit dem Rücken zur Sprossenwand stehen, die Gurte laufen über die Schultern." },
+
+  /* ---------- Oberer Rücken & Bizeps ---------- */
+  { id: "schraegzug", n: "Schrägzüge am Reck", g: "ziehen", x: ["hand", "ellbogen", "schulter"], eq: "reck", r: 8, tp: [1.5, 2],
+    f: [P(117, 109, -76.3, [96, 75], 0, [158, 119]), P(121.4, 98, -60, [96, 75], 0, [158, 119])], p: [["bar", 96, 75], MAT],
+    c: ["Unter die Stange hängen, Körper gestreckt, Fersen am Boden", "Brust zur Stange ziehen, Schulterblätter zusammenziehen", "Hüfte bleibt gestreckt, langsam ablassen"],
+    e: "Füsse aufstellen (Knie gebeugt) oder Stange höher einstellen", s2: "Füsse auf eine Langbank legen", su: "Reckstange auf Hüfthöhe einstellen und Matte darunter legen." },
+  { id: "klimmzug", n: "Klimmzug", g: "ziehen", x: ["hand", "ellbogen", "schulter"], eq: "reck|sprossen", r: 5, tp: [2, 3], gy: 138,
+    f: [P(100, 78, 0, [101, 16], 0, [100, 122], [102, 122], { fa: 60 }), P(100, 56, 0, [101, 16], 0, [100, 100], [102, 100], { fa: 60 })], p: [["bar", 101, 16]],
+    c: ["Stange etwas breiter als schulterbreit fassen, Arme gestreckt", "Schulterblätter nach unten ziehen, dann hochziehen bis das Kinn über der Stange ist", "Langsam und kontrolliert ablassen"],
+    e: "Negativ-Klimmzug: hochspringen und nur langsam ablassen", s2: "Oben 2 Sekunden halten", su: "Matte unter die Stange bzw. die Sprossenwand legen." },
+  { id: "trx_row", n: "TRX-Rudern", g: "ziehen", x: ["hand", "ellbogen", "schulter", "fuss"], eq: "trx", r: 10, tp: [1.5, 2],
+    f: [P(106, 81.9, -30, [116.7, 41.1], 0, [128, 120]), P(118.9, 77, -12, [8, 8, 1], 0, [128, 120])], p: [["ladder", 168], ["trx", [166, 20], "a"]],
+    c: ["Gesicht zur Sprossenwand, Griffe fassen, mit gestrecktem Körper zurücklehnen", "Ellbogen eng am Körper nach hinten ziehen, Brust zu den Händen", "Körper bleibt ein Brett, langsam ablassen"],
+    e: "Aufrechter stehen (Füsse weiter weg von der Wand)", s2: "Füsse näher zur Wand – der Körper wird flacher", su: TRX_HOCH + " Gesicht zur Sprossenwand." },
+  { id: "yheben", n: "Y-Heben in Bauchlage", g: "ziehen", x: ["schulter", "nacken"], r: 12, tp: [1.5, 1.5],
+    f: [P(100, 117, 90, [163, 119], 0, [56, 117]), P(100, 117, 84, [26, -12, 1], 0, [56, 117])], p: [MAT],
+    c: ["Bauchlage, Arme in Y-Form nach vorne gestreckt, Daumen zeigen nach oben", "Arme anheben, Schulterblätter nach hinten-unten ziehen", "Stirn bleibt knapp über dem Boden, Beine bleiben liegen"],
+    e: "Arme seitlich in T-Form halten", s2: "Oben 3 Sekunden halten" },
+  { id: "latzug", n: "Latzug in Bauchlage", g: "ziehen", x: ["schulter", "nacken", "ellbogen"], r: 12, tp: [1.5, 1.5], eb: -1,
+    f: [P(100, 117, 84, [29, -4, 1], 0, [56, 117]), P(100, 117, 84, [6, -2, 1], 0, [56, 117])], p: [MAT],
+    c: ["Bauchlage, Brust leicht angehoben, Arme nach vorne gestreckt", "Ellbogen seitlich nach hinten-unten ziehen, wie bei einem Klimmzug", "Schulterblätter zusammenziehen, dann Arme wieder strecken"],
+    e: "Stirn zwischen den Wiederholungen ablegen", s2: "Hinten 2 Sekunden halten" },
+  { id: "hang", n: "Aktives Hängen", g: "ziehen", x: ["hand", "ellbogen", "schulter"], eq: "reck|sprossen", hold: 20, gy: 138,
+    f: [P(100, 78, 0, [101, 16], 0, [100, 122], [102, 122], { fa: 60 })], p: [["bar", 101, 16]],
+    c: ["Stange schulterbreit fassen und hängen", "Schultern aktiv nach unten ziehen (weg von den Ohren)", "Bauch leicht anspannen, nicht pendeln"],
+    e: "Füsse leicht am Boden abstützen", s2: "Schulterblätter abwechselnd hochlassen und herunterziehen", su: "Matte unter die Stange bzw. die Sprossenwand legen." },
+  { id: "wandengel", n: "Wandengel", g: "ziehen", x: ["schulter"], r: 10, tp: [2, 2],
+    f: [P(77, 117, 0, [3, -13, 1], 0, [121, 117]), P(77, 117, 0, [1, -30, 1], 0, [121, 117])], p: [["wall", 74, -1]],
+    c: ["Mit dem Rücken an die Wand sitzen, Hinterkopf und Rücken berühren die Wand", "Arme in U-Form: Ellbogen und Handrücken an die Wand", "Arme langsam nach oben strecken und wieder senken, ohne den Wandkontakt zu verlieren"],
+    e: "Nur so weit strecken, wie der Wandkontakt bleibt", s2: "Im Stehen oder im Wandsitz ausführen" }
+];
+const EXM = {};
+
+/* =====================================================================
+   FIGUREN (Strichfigur mit Zwei-Gelenk-IK)
+   ===================================================================== */
+const LEN = { T: 34, A: 15, B: 22, N: 11, F: 6 };
+const rad = (d) => d * Math.PI / 180;
+function resolve(p) {
+  const r = rad(p.t), sh = [p.h[0] + LEN.T * Math.sin(r), p.h[1] - LEN.T * Math.cos(r)];
+  return { h: p.h, t: p.t, hd: p.hd || 0, fa: p.fa || 0, a: p.a.map((q) => q.length > 2 ? [sh[0] + q[0], sh[1] + q[1]] : q), f: p.f };
+}
+function mix(A, B, k) {
+  const l = (x, y) => x + (y - x) * k, lp = (p, q) => [l(p[0], q[0]), l(p[1], q[1])];
+  return { h: lp(A.h, B.h), t: l(A.t, B.t), hd: l(A.hd, B.hd), fa: l(A.fa, B.fa), a: [lp(A.a[0], B.a[0]), lp(A.a[1], B.a[1])], f: [lp(A.f[0], B.f[0]), lp(A.f[1], B.f[1])] };
+}
+function ik(a, b, l, s) {
+  let dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 0.01, e = b;
+  const max = 2 * l - 0.01;
+  if (d > max) { e = [a[0] + dx / d * max, a[1] + dy / d * max]; d = max; }
+  const ang = Math.atan2(dy, dx) + s * Math.acos(Math.min(1, d / (2 * l)));
+  return { j: [a[0] + l * Math.cos(ang), a[1] + l * Math.sin(ang)], e };
+}
+const n1 = (v) => Math.round(v * 10) / 10;
+const ln = (c, p, q) => `<line class="${c}" x1="${n1(p[0])}" y1="${n1(p[1])}" x2="${n1(q[0])}" y2="${n1(q[1])}"/>`;
+function figInner(ex, po) {
+  const r = rad(po.t), sh = [po.h[0] + LEN.T * Math.sin(r), po.h[1] - LEN.T * Math.cos(r)];
+  const hr = rad(po.t + po.hd), head = [sh[0] + LEN.N * Math.sin(hr), sh[1] - LEN.N * Math.cos(hr)];
+  const arms = po.a.map((t) => ik(sh, t, LEN.A, ex.eb || 1));
+  const legs = po.f.map((t) => ik(po.h, t, LEN.B, -1));
+  const limb = (c, root, k) => ln(c, root, k.j) + ln(c, k.j, k.e);
+  const foot = (c, k) => {
+    let vx = k.e[0] - k.j[0], vy = k.e[1] - k.j[1]; const d = Math.hypot(vx, vy) || 1; vx /= d; vy /= d;
+    const fr = rad(po.fa), tx = vy, ty = -vx;
+    return ln(c, k.e, [k.e[0] + LEN.F * (tx * Math.cos(fr) - ty * Math.sin(fr)), k.e[1] + LEN.F * (tx * Math.sin(fr) + ty * Math.cos(fr))]);
+  };
+  const gy = ex.gy || 123;
+  let s = `<line class="pg" x1="6" y1="${gy}" x2="194" y2="${gy}"/>`;
+  (ex.p || []).forEach((p) => {
+    if (p[0] === "mat") s += `<rect class="pm" x="${p[1]}" y="${gy - 2.5}" width="${p[2]}" height="3.5" rx="1.5"/>`;
+    else if (p[0] === "bench") s += `<rect class="pf" x="${p[1]}" y="${p[3]}" width="${p[2]}" height="4.5" rx="1.5"/>` + ln("pl", [p[1] + 4, p[3] + 4], [p[1] + 4, gy - 1.5]) + ln("pl", [p[1] + p[2] - 4, p[3] + 4], [p[1] + p[2] - 4, gy - 1.5]);
+    else if (p[0] === "wall") s += `<rect class="pf" opacity=".55" x="${p[2] < 0 ? p[1] - 5 : p[1]}" y="8" width="5" height="${gy - 8}"/>`;
+    else if (p[0] === "ladder") { s += ln("pl", [p[1], 8], [p[1], gy - 1.5]); for (let y = 12; y < gy - 4; y += 9) s += ln("pt", [p[1] - 3.5, y], [p[1] + 3.5, y]); }
+    else if (p[0] === "bar") s += ln("pd", [p[1], p[2]], [p[1], gy]) + `<circle class="pf" cx="${p[1]}" cy="${p[2]}" r="3.4"/>`;
+    else if (p[0] === "trx") (p[2] === "a" ? arms : legs).forEach((k) => { s += ln("pt", p[1], k.e); });
+  });
+  s += limb("f", sh, arms[1]) + limb("f", po.h, legs[1]) + foot("f", legs[1]);
+  s += ln("n", po.h, sh) + `<circle class="hd" cx="${n1(head[0])}" cy="${n1(head[1])}" r="7"/>`;
+  s += limb("n", po.h, legs[0]) + foot("n", legs[0]) + limb("n", sh, arms[0]);
+  return s;
+}
+const ease = (k) => (1 - Math.cos(Math.PI * Math.max(0, Math.min(1, k)))) / 2;
+/* rep = Nummer der Wiederholung (für abwechselnde Seiten), k = 0…1 Start → Endposition */
+function poseAt(ex, rep, k) {
+  const F = ex.F;
+  if (F.length === 1) return F[0];
+  return mix(F[0], F[1 + rep % (F.length - 1)], ease(k));
+}
+function repK(ex, t) { // t = Sekunden innerhalb einer Wiederholung
+  return t < ex.tp[0] ? t / ex.tp[0] : 1 - (t - ex.tp[0]) / ex.tp[1];
+}
+function freePose(ex, sec) {
+  if (ex.hold) return ex.F[ex.F.length - 1];
+  const D = ex.tp[0] + ex.tp[1];
+  return poseAt(ex, Math.floor(sec / D), repK(ex, sec % D));
+}
+
+/* =====================================================================
+   ZUSTAND
+   ===================================================================== */
+const S = { inj: new Set(), eq: new Set(), groups: new Set(ORDER), tpl: "alle", dur: 20, sets: 3, snd: true, voice: true };
+let PLAN = [], REST = 45, NOTE = "", CUT = false;
+const $ = (id) => document.getElementById(id);
+const STORE = "injurio_v1";
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(STORE) || "{}");
+    (d.eq || []).forEach((e) => EQUIP[e] && S.eq.add(e));
+    if (DURATIONS.includes(d.dur)) S.dur = d.dur;
+    if (d.sets >= 1 && d.sets <= 6) S.sets = d.sets;
+    if (d.snd === false) S.snd = false;
+    if (d.voice === false) S.voice = false;
+  } catch (e) {}
+}
+function save() { // bewusst ohne Verletzungen (Gesundheitsdaten)
+  try { localStorage.setItem(STORE, JSON.stringify({ eq: [...S.eq], dur: S.dur, sets: S.sets, snd: S.snd, voice: S.voice })); } catch (e) {}
+}
+const eqOK = (e) => !e.eq || e.eq.split("|").some((q) => S.eq.has(q));
+const usable = (e) => eqOK(e) && !e.x.some((r) => S.inj.has(r));
+const avail = (g) => EX.filter((e) => e.g === g && usable(e));
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+let toastT;
+function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), 2200); }
+let SCREEN = "scrSetup";
+function show(id) { SCREEN = id; ["scrSetup", "scrPlan", "scrRun", "scrDone"].forEach((s) => { $(s).hidden = s !== id; }); window.scrollTo(0, 0); }
+const mmss = (s) => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+
+/* =====================================================================
+   EINSTELLUNGEN
+   ===================================================================== */
+const HOTS = [["nacken", 100, 44], ["schulter", 76, 56], ["schulter", 124, 56], ["ellbogen", 68, 90], ["ellbogen", 132, 90], ["hand", 62, 124], ["hand", 138, 124], ["ruecken", 100, 96], ["huefte", 100, 130], ["knie", 88, 176], ["knie", 112, 176], ["fuss", 88, 226], ["fuss", 112, 226]];
+function renderSetup() {
+  $("bodymap").innerHTML = `<circle class="bmh" cx="100" cy="24" r="15"/><path class="bm" d="M100 40V128M76 56H124M76 56L68 90L62 124M124 56L132 90L138 124M88 130H112M88 130V226M112 130V226"/>` +
+    HOTS.map((h) => `<circle class="hot${S.inj.has(h[0]) ? " on" : ""}" data-r="${h[0]}" cx="${h[1]}" cy="${h[2]}" r="11"><title>${REGIONS[h[0]]}</title></circle>`).join("");
+  $("injChips").innerHTML = Object.keys(REGIONS).map((r) => `<button class="chip inj${S.inj.has(r) ? " on" : ""}" data-r="${r}" aria-pressed="${S.inj.has(r)}">${REGIONS[r]}</button>`).join("");
+  const nOk = EX.filter(usable).length;
+  $("injNote").textContent = S.inj.size ? `Mit dieser Auswahl passen ${nOk} von ${EX.length} Übungen.` : `Nichts ausgewählt – alle ${nOk} mit dem Material möglichen Übungen stehen zur Verfügung.`;
+  $("eqChips").innerHTML = `<button class="chip on fixed" disabled style="opacity:.7;text-decoration:none">Matte</button><button class="chip on fixed" disabled style="opacity:.7;text-decoration:none">Wand</button>` +
+    Object.keys(EQUIP).map((e) => `<button class="chip${S.eq.has(e) ? " on" : ""}" data-e="${e}" aria-pressed="${S.eq.has(e)}">${EQUIP[e]}</button>`).join("");
+  if (S.tpl !== "eigen") S.groups = new Set(TEMPLATES[S.tpl].g);
+  $("tplChips").innerHTML = Object.keys(TEMPLATES).filter((t) => t !== "eigen" || S.tpl === "eigen").map((t) => `<button class="chip${S.tpl === t ? " on" : ""}" data-t="${t}">${TEMPLATES[t].n}</button>`).join("");
+  $("grpChips").innerHTML = ORDER.map((g) => { const n = avail(g).length; return `<button class="chip${S.groups.has(g) && n ? " on" : ""}" data-g="${g}" ${n ? "" : "disabled"}>${GROUPS[g]} (${n})</button>`; }).join("");
+  $("durChips").innerHTML = DURATIONS.map((d) => `<button class="chip${S.dur === d ? " on" : ""}" data-d="${d}">${d} Min.</button>`).join("");
+  $("setsVal").textContent = S.sets;
+  renderSound();
+}
+function renderSound() {
+  ["btnSnd", "rSnd"].forEach((b) => { $(b).classList.toggle("off", !S.snd); $(b).textContent = S.snd ? "🔔" : "🔕"; });
+  ["btnVoice", "rVoice"].forEach((b) => { $(b).classList.toggle("off", !S.voice); });
+}
+function toggleInj(r) { S.inj.has(r) ? S.inj.delete(r) : S.inj.add(r); renderSetup(); }
+$("bodymap").addEventListener("click", (e) => { const r = e.target.dataset && e.target.dataset.r; if (r) toggleInj(r); });
+$("injChips").addEventListener("click", (e) => { const b = e.target.closest("[data-r]"); if (b) toggleInj(b.dataset.r); });
+$("eqChips").addEventListener("click", (e) => { const b = e.target.closest("[data-e]"); if (!b) return; const q = b.dataset.e; S.eq.has(q) ? S.eq.delete(q) : S.eq.add(q); save(); renderSetup(); });
+$("tplChips").addEventListener("click", (e) => { const b = e.target.closest("[data-t]"); if (!b) return; S.tpl = b.dataset.t; renderSetup(); });
+$("grpChips").addEventListener("click", (e) => { const b = e.target.closest("[data-g]"); if (!b || b.disabled) return; const g = b.dataset.g; S.tpl = "eigen"; S.groups.has(g) ? S.groups.delete(g) : S.groups.add(g); renderSetup(); });
+$("durChips").addEventListener("click", (e) => { const b = e.target.closest("[data-d]"); if (!b) return; S.dur = +b.dataset.d; save(); renderSetup(); });
+$("setsMinus").onclick = () => { S.sets = Math.max(1, S.sets - 1); save(); renderSetup(); };
+$("setsPlus").onclick = () => { S.sets = Math.min(6, S.sets + 1); save(); renderSetup(); };
+function toggleSnd() { S.snd = !S.snd; save(); renderSound(); if (S.snd) { initAudio(); beep(880, 0.12); } }
+function toggleVoice() { S.voice = !S.voice; save(); renderSound(); if (S.voice) say("Sprachansage ein"); else if (window.speechSynthesis) speechSynthesis.cancel(); }
+$("btnSnd").onclick = $("rSnd").onclick = toggleSnd;
+$("btnVoice").onclick = $("rVoice").onclick = toggleVoice;
+
+/* =====================================================================
+   WORKOUT ZUSAMMENSTELLEN
+   ===================================================================== */
+function workDur(e) { return e.hold ? e.hold : e.r * (e.tp[0] + e.tp[1]); }
+function stepsOf(plan, rest) {
+  const st = [];
+  plan.forEach((it, i) => {
+    const e = it.ex, w = workDur(e);
+    for (let s = 1; s <= it.sets; s++) {
+      if (i === 0 && s === 1) st.push({ ty: "prep", i, s, dur: 20 + (e.eq ? 15 : 0) });
+      if (e.sd) st.push({ ty: "work", i, s, side: 0, dur: w }, { ty: "switch", i, s, dur: 6 }, { ty: "work", i, s, side: 1, dur: w });
+      else st.push({ ty: "work", i, s, dur: w });
+      const last = s === it.sets, ni = last ? i + 1 : i;
+      if (ni < plan.length) st.push({ ty: "rest", i: ni, s: last ? 1 : s + 1, newEx: last, dur: rest + (last ? 15 + (plan[ni].ex.eq ? 15 : 0) : 0) });
+    }
+  });
+  return st;
+}
+const totalOf = (plan, rest) => stepsOf(plan, rest).reduce((a, s) => a + s.dur, 0);
+function fits() {
+  for (let r = 60; r >= 20; r -= 5) if (totalOf(PLAN, r) <= S.dur * 60 + 30) { REST = r; return true; }
+  return false;
+}
+function fit(cut) {
+  NOTE = "";
+  for (;;) {
+    if (fits()) break;
+    let k = -1;
+    PLAN.forEach((it, i) => { if (it.sets > 1 && (k < 0 || it.sets >= PLAN[k].sets)) k = i; });
+    if (k < 0) { if (PLAN.length > 1) { PLAN.pop(); cut = true; continue; } REST = 20; break; }
+    PLAN[k].sets--; cut = true;
+  }
+  const tot = totalOf(PLAN, REST);
+  if (cut) NOTE = `Damit das Training in ${S.dur} Minuten passt, wurde es gekürzt (weniger Sätze oder Übungen). Für das volle Programm eine längere Dauer wählen.`;
+  else if (tot < S.dur * 60 * 0.8) NOTE = `Das Training dauert nur ca. ${Math.round(tot / 60)} Minuten. Für ${S.dur} Minuten mehr Sätze oder mehr Muskelgruppen wählen.`;
+}
+function build() {
+  const groups = ORDER.filter((g) => S.groups.has(g) && avail(g).length);
+  if (!groups.length) { toast("Keine passende Übung – Auswahl anpassen"); return false; }
+  const pool = groups.map((g) => shuffle(avail(g)));
+  let sets = S.sets;
+  for (;;) { // passt es nicht in die Dauer, zuerst bei allen Muskelgruppen gleich viele Sätze kürzen
+    const per = pool.map((av) => {
+      const n = Math.min(av.length, sets <= 3 ? 1 : 2), out = [];
+      for (let i = 0; i < n; i++) out.push({ ex: av[i], sets: Math.floor(sets / n) + (i < sets % n ? 1 : 0) });
+      return out;
+    });
+    PLAN = [];
+    for (let r = 0; r < 2; r++) per.forEach((a) => { if (a[r]) PLAN.push(a[r]); });
+    if (sets === 1 || fits()) break;
+    sets--;
+  }
+  PLAN.forEach((it) => { it.want = it.sets; });
+  CUT = sets < S.sets; fit(CUT);
+  return true;
+}
+const dose = (it) => (it.ex.hold ? `${it.sets} × ${it.ex.hold} Sek. halten` : `${it.sets} × ${it.ex.r} Wiederholungen`) + (it.ex.sd ? " pro Seite" : "");
+const eqLabel = (e) => e.eq ? e.eq.split("|").filter((q) => S.eq.has(q)).map((q) => EQUIP[q]).join(" oder ") : "";
+function renderPlan() {
+  const tot = totalOf(PLAN, REST), sets = PLAN.reduce((a, it) => a + it.sets, 0);
+  $("planMeta").textContent = `ca. ${Math.round(tot / 60)} Min. · ${PLAN.length} Übungen · ${sets} Sätze · ${REST} Sek. Pause`;
+  $("planNote").innerHTML = NOTE ? `<div class="note" style="margin:0 0 14px">${NOTE}</div>` : "";
+  $("planList").innerHTML = PLAN.map((it, i) => {
+    const e = it.ex;
+    return `<div class="row"><svg class="fig anim" data-ex="${e.id}" viewBox="0 0 200 140"></svg>
+      <div><h3>${i + 1}. ${e.n}</h3><div class="muted">${dose(it)}</div>
+        <span class="tag">${GROUPS[e.g]}</span>${e.eq ? `<span class="tag eq">${eqLabel(e)}</span>` : ""}
+        <details><summary>Anleitung</summary><ul class="cues">${e.c.map((c) => `<li>${c}</li>`).join("")}</ul>
+          <div class="variants"><div><b>Leichter:</b> ${e.e}</div><div><b>Schwerer:</b> ${e.s2}</div></div>
+          ${e.su ? `<div class="setup"><b>Aufbau:</b> ${e.su}</div>` : ""}</details></div>
+      <button class="btn" data-swap="${i}">🔄 Tauschen</button></div>`;
+  }).join("");
+}
+$("planList").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-swap]"); if (!b) return;
+  const i = +b.dataset.swap, used = new Set(PLAN.map((p) => p.ex.id));
+  const alt = shuffle(avail(PLAN[i].ex.g).filter((x) => !used.has(x.id)));
+  if (!alt.length) { toast("Keine andere passende Übung für diese Muskelgruppe"); return; }
+  PLAN[i].ex = alt[0]; PLAN.forEach((it) => { it.sets = it.want; }); fit(CUT); renderPlan();
+});
+$("btnBuild").onclick = () => { if (build()) { renderPlan(); show("scrPlan"); } };
+$("btnShuffle").onclick = () => { if (build()) renderPlan(); };
+$("btnBack").onclick = () => { renderSetup(); show("scrSetup"); };
+$("btnNew").onclick = () => { renderSetup(); show("scrSetup"); };
+$("btnStart").onclick = $("btnAgain").onclick = () => startRun();
+
+/* =====================================================================
+   TON
+   ===================================================================== */
+let AC = null;
+function initAudio() {
+  try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); } catch (e) {}
+}
+function beep(f, d, v) {
+  if (!S.snd || !AC) return;
+  try {
+    const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
+    o.frequency.value = f; o.connect(g); g.connect(AC.destination);
+    g.gain.setValueAtTime(v || 0.3, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+    o.start(t); o.stop(t + d + 0.03);
+  } catch (e) {}
+}
+function say(t) {
+  if (!S.voice || !("speechSynthesis" in window)) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = "de-DE"; u.rate = 1.05; speechSynthesis.speak(u); } catch (e) {}
+}
+
+/* =====================================================================
+   GELEITETES TRAINING
+   ===================================================================== */
+const R = { steps: [], k: 0, el: 0, paused: false, last: 0, on: false, total: 0, real: 0 };
+let wakeLock = null;
+async function wake() { try { if (navigator.wakeLock) wakeLock = await navigator.wakeLock.request("screen"); } catch (e) {} }
+function unwake() { try { if (wakeLock) wakeLock.release(); } catch (e) {} wakeLock = null; }
+document.addEventListener("visibilitychange", () => { if (!R.on) return; if (document.hidden) setPaused(true); else wake(); });
+
+function startRun() {
+  initAudio();
+  R.steps = stepsOf(PLAN, REST); R.k = 0; R.el = 0; R.real = 0; R.on = true;
+  R.total = R.steps.reduce((a, s) => a + s.dur, 0);
+  show("scrRun"); setPaused(false); wake(); enter();
+}
+function setPaused(p) {
+  R.paused = p; $("scrRun").classList.toggle("paused", p);
+  $("rPause").textContent = p ? "▶ Fortsetzen" : "⏸ Pause";
+  if (p && window.speechSynthesis) speechSynthesis.cancel();
+}
+function go(k) {
+  if (k >= R.steps.length) return finish();
+  R.k = Math.max(0, k); R.el = 0; enter();
+}
+const PHASE = { work: "Übung", rest: "Pause – als Nächstes", prep: "Bereit machen", switch: "Seite wechseln" };
+function enter() {
+  const st = R.steps[R.k], it = PLAN[st.i], e = it.ex;
+  $("scrRun").dataset.phase = st.ty;
+  $("rPhase").textContent = PHASE[st.ty];
+  $("rName").textContent = e.n;
+  const side = st.ty === "work" && e.sd ? (st.side ? " · rechte Seite" : " · linke Seite") : "";
+  $("rSet").textContent = `Satz ${st.s} von ${it.sets}${side} · ${e.hold ? e.hold + " Sek. halten" : e.r + " Wiederholungen"}${e.sd ? " pro Seite" : ""}`;
+  $("rCues").innerHTML = e.c.map((c) => `<li>${c}</li>`).join("");
+  $("rVar").innerHTML = `<div><b>Leichter:</b> ${e.e}</div><div><b>Schwerer:</b> ${e.s2}</div>`;
+  const showSetup = e.su && (st.ty === "prep" || (st.ty === "rest" && st.newEx));
+  $("rSetup").hidden = !showSetup;
+  if (showSetup) $("rSetup").innerHTML = `<b>Aufbau:</b> ${e.su}`;
+  $("rPlus").hidden = st.ty === "work";
+  $("rPos").textContent = `Übung ${st.i + 1} von ${PLAN.length}`;
+  if (st.ty === "work") { beep(1175, 0.4); say(e.sd ? (st.side ? "Rechte Seite. Los!" : "Linke Seite. Los!") : "Los!"); }
+  else if (st.ty === "rest") { beep(523, 0.35); say(st.newEx ? `Pause. Nächste Übung: ${e.n}.` : "Pause."); }
+  else if (st.ty === "prep") say(`Erste Übung: ${e.n}. Mach dich bereit.`);
+  else { beep(523, 0.25); say("Seite wechseln."); }
+  draw();
+}
+function cues(st, p, n) {
+  const e = PLAN[st.i].ex;
+  if (st.ty === "work" && !e.hold) {
+    const D = e.tp[0] + e.tp[1];
+    if (Math.floor(n / D) > Math.floor(p / D) && n < st.dur) beep(880, 0.09);
+    else if (p % D < e.tp[0] && n % D >= e.tp[0]) beep(587, 0.07, 0.18);
+  } else {
+    for (let c = 3; c >= 1; c--) if (st.dur - p > c && st.dur - n <= c) beep(698, 0.12);
+  }
+}
+function draw() {
+  const st = R.steps[R.k], it = PLAN[st.i], e = it.ex, rem = st.dur - R.el;
+  let count, pose;
+  if (st.ty === "work" && !e.hold) {
+    const D = e.tp[0] + e.tp[1], rep = Math.min(e.r - 1, Math.floor(R.el / D));
+    count = `${rep + 1}<small>von ${e.r}</small>`;
+    pose = poseAt(e, rep, repK(e, Math.min(R.el, st.dur - 0.001) - rep * D));
+  } else {
+    count = `${Math.max(0, Math.ceil(rem))}<small>Sek.</small>`;
+    pose = freePose(e, performance.now() / 1000);
+  }
+  if ($("rCount").dataset.v !== count) { $("rCount").innerHTML = count; $("rCount").dataset.v = count; }
+  $("rFig").innerHTML = figInner(e, pose);
+  $("rStep").style.width = Math.min(100, R.el / st.dur * 100) + "%";
+  let left = rem; for (let i = R.k + 1; i < R.steps.length; i++) left += R.steps[i].dur;
+  $("rBar").style.width = Math.min(100, (1 - left / R.total) * 100) + "%";
+  $("rLeft").textContent = (R.paused ? "Pausiert · " : "") + "noch " + mmss(left);
+}
+function finish() {
+  R.on = false; unwake();
+  beep(784, 0.2); setTimeout(() => beep(1047, 0.5), 220);
+  say("Geschafft! Super gemacht.");
+  const sets = PLAN.reduce((a, it) => a + it.sets, 0);
+  $("doneStats").innerHTML = `<div><b>${Math.max(1, Math.round(R.real / 60))}</b>Minuten</div><div><b>${PLAN.length}</b>Übungen</div><div><b>${sets}</b>Sätze</div>`;
+  show("scrDone");
+}
+$("rPause").onclick = () => { initAudio(); setPaused(!R.paused); };
+$("rNext").onclick = () => go(R.k + 1);
+$("rPrev").onclick = () => go(R.el > 3 ? R.k : R.k - 1);
+$("rPlus").onclick = () => { const st = R.steps[R.k]; st.dur += 15; R.total += 15; };
+$("rQuit").onclick = () => {
+  const was = R.paused; setPaused(true);
+  if (confirm("Training wirklich beenden?")) { R.on = false; unwake(); renderPlan(); show("scrPlan"); }
+  else setPaused(was);
+};
+
+/* Eine gemeinsame Animationsschleife für Plan-Vorschau und Training */
+function loop(ts) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(250, ts - R.last) / 1000; R.last = ts;
+  if (SCREEN === "scrPlan") {
+    document.querySelectorAll("svg.anim").forEach((s) => { const e = EXM[s.dataset.ex]; s.innerHTML = figInner(e, freePose(e, ts / 1000)); });
+  } else if (SCREEN === "scrRun" && R.on) {
+    if (!R.paused) {
+      const st = R.steps[R.k], p = R.el;
+      R.el += dt; R.real += dt; cues(st, p, R.el);
+      if (R.el >= st.dur) { go(R.k + 1); return; }
+    }
+    draw();
+  }
+}
+
+/* =====================================================================
+   START
+   ===================================================================== */
+EX.forEach((e) => { e.F = e.f.map(resolve); EXM[e.id] = e; });
+load(); renderSetup(); requestAnimationFrame(loop);
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(() => {});
+</script>
+</body>
+</html>
