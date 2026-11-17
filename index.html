@@ -44,6 +44,7 @@
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip { min-height: 46px; padding: 8px 16px; border-radius: 999px; border: 1.5px solid var(--control-border); background: var(--card); font-weight: 600; }
   .chip.on { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  .chip .lvn { font-weight: 500; }
   .chip.inj.on { background: var(--danger); border-color: var(--danger); color: #fff; }
   .chip:disabled { opacity: .4; text-decoration: line-through; cursor: default; }
   .chip.fixed { opacity: .7; cursor: default; }
@@ -161,13 +162,19 @@
   </div>
 
   <div class="card">
-    <h2>2 · Welches Material steht zur Verfügung?</h2>
+    <h2>2 · Wie fit bist du?</h2>
+    <p>Wie viele ganze, saubere Liegestütze (Körper gerade, Brust fast am Boden) schaffst du am Stück? Geht das wegen der Verletzung gerade nicht: Wie viele schaffst du sonst?</p>
+    <div class="chips" id="lvlChips"></div>
+  </div>
+
+  <div class="card">
+    <h2>3 · Welches Material steht zur Verfügung?</h2>
     <p>Matte und Wand werden vorausgesetzt.</p>
     <div class="chips" id="eqChips"></div>
   </div>
 
   <div class="card">
-    <h2>3 · Workout</h2>
+    <h2>4 · Workout</h2>
     <p>Vorlage wählen – die Muskelgruppen lassen sich danach einzeln an- und abwählen.</p>
     <div class="chips" id="tplChips"></div>
     <div class="sub">Muskelgruppen (Anzahl passender Übungen)</div>
@@ -176,11 +183,11 @@
 
   <div class="card two">
     <div>
-      <h2>4 · Dauer</h2>
+      <h2>5 · Dauer</h2>
       <div class="chips" id="durChips" style="margin-top:10px"></div>
     </div>
     <div>
-      <h2>5 · Sätze pro Muskelgruppe</h2>
+      <h2>6 · Sätze pro Muskelgruppe</h2>
       <div class="stepper" style="margin-top:10px">
         <button class="btn icon" id="setsMinus" aria-label="weniger">−</button>
         <b id="setsVal">3</b>
@@ -191,7 +198,7 @@
 
   <button class="btn primary big" id="btnBuild">Workout zusammenstellen</button>
   <div class="foot">Es werden keine persönlichen Daten gespeichert – nur Material, Dauer, Sätze und Ton-Einstellung auf diesem Gerät.
-    <div id="appVersionLabel" class="version-label">v2026-11-14.1</div>
+    <div id="appVersionLabel" class="version-label">v2026-11-17.1</div>
   </div>
 </div>
 
@@ -274,6 +281,14 @@ const TEMPLATES = {
   eigen: { n: "Eigene Auswahl", g: null }
 };
 const DURATIONS = [10, 15, 20, 30, 45];
+/* Stufe nach Anzahl sauberer Liegestütze am Stück. Pro Übung lv: [min, max] = erlaubte Stufen,
+   rl = Wiederholungen pro Stufe (0 = nicht verfügbar); sonst wird r bzw. hold mit f skaliert. */
+const LEVELS = {
+  1: { n: "Einstieg", p: "0–2 Liegestütze", f: 0.7, fh: 0.6 },
+  2: { n: "Grundlagen", p: "3–10 Liegestütze", f: 0.85, fh: 0.8 },
+  3: { n: "Fortgeschritten", p: "10–20 Liegestütze", f: 1, fh: 1 },
+  4: { n: "Stark", p: "20+ Liegestütze", f: 1.3, fh: 1.5 }
+};
 
 const TRX_HOCH = "TRX an einer der obersten Sprossen einhängen (über Kopfhöhe, ca. 2–2,2 m) und prüfen, ob es hält. Die Griffe hängen dann etwa auf Hüfthöhe.";
 const TRX_TIEF = "TRX an einer der obersten Sprossen einhängen (ca. 2–2,2 m). Gurte verlängern, bis die Schlaufen 20–30 cm über dem Boden hängen (Mitte Wade).";
@@ -288,170 +303,170 @@ const MAT = ["mat", 36, 132];
 
 const EX = [
   /* ---------- Beine ---------- */
-  { id: "kniebeuge", n: "Kniebeuge", g: "beine", x: ["knie", "fuss", "huefte"], r: 12, tp: [2, 1.5],
+  { id: "kniebeuge", lv: [1, 4], n: "Kniebeuge", g: "beine", x: ["knie", "fuss", "huefte"], r: 12, tp: [2, 1.5],
     f: [P(100, 76, 0, [3, 30, 1], 0, [98, 120], [103, 120]), P(88, 99, 32, [28, 0, 1], 0, [98, 120], [103, 120])],
     c: ["Füsse schulterbreit, Fussspitzen leicht nach aussen", "Gesäss nach hinten-unten schieben, wie auf einen Stuhl sitzen", "Knie zeigen Richtung Fussspitzen, Rücken bleibt gerade"],
     e: "Nur bis zur halben Tiefe gehen oder auf eine Langbank absitzen", s2: "Unten 2 Sekunden halten" },
-  { id: "ausfallschritt", n: "Ausfallschritt rückwärts", g: "beine", x: ["knie", "fuss", "huefte"], r: 12, tp: [1.5, 1.5],
+  { id: "ausfallschritt", lv: [2, 4], n: "Ausfallschritt rückwärts", g: "beine", x: ["knie", "fuss", "huefte"], r: 12, tp: [1.5, 1.5],
     f: [P(100, 76, 0, [6, 26, 1], 0, [98, 120], [103, 120]), P(92, 96, 4, [6, 26, 1], 0, [104, 120], [70, 116]), P(92, 96, 4, [6, 26, 1], 0, [70, 116], [104, 120])],
     c: ["Grosser Schritt nach hinten, hinteres Knie Richtung Boden senken", "Vorderes Knie bleibt über dem Fuss", "Oberkörper aufrecht, abwechselnd links und rechts"],
     e: "Kleinerer Schritt, weniger tief – oder an der Wand festhalten", s2: "Hinteren Fuss auf die Langbank legen und pro Seite arbeiten" },
-  { id: "wandsitz", n: "Wandsitz", g: "beine", x: ["knie", "fuss", "huefte"], hold: 30,
+  { id: "wandsitz", lv: [1, 4], n: "Wandsitz", g: "beine", x: ["knie", "fuss", "huefte"], hold: 30,
     f: [P(76, 98, 0, [14, 30, 1], 0, [98, 120], [101, 120])], p: [["wall", 73, -1]],
     c: ["Rücken flach an die Wand, Knie im rechten Winkel", "Füsse hüftbreit, Knie über den Fersen", "Ruhig weiteratmen"],
     e: "Höher sitzen (Knie weniger gebeugt)", s2: "Arme nach vorne strecken oder ein Bein leicht anheben" },
-  { id: "stepup", n: "Aufsteiger (Step-up)", g: "beine", x: ["knie", "fuss", "huefte"], eq: "bank|kasten", sd: 1, r: 8, tp: [1.5, 1.5],
+  { id: "stepup", lv: [1, 4], n: "Aufsteiger (Step-up)", g: "beine", x: ["knie", "fuss", "huefte"], eq: "bank|kasten", sd: 1, r: 8, tp: [1.5, 1.5],
     f: [P(96, 78, 10, [3, 30, 1], 0, [112, 98], [90, 120]), P(114, 54, 0, [3, 30, 1], 0, [112, 98], [117, 98])], p: [["bench", 104, 34, 101]],
     c: ["Ganzen Fuss auf die Bank stellen", "Über das obere Bein hochdrücken, nicht vom Boden abstossen", "Langsam und kontrolliert wieder absteigen"],
     e: "Mit einer Hand an der Wand abstützen", s2: "Oben das freie Knie hochziehen und 3 Sekunden lang absteigen", su: BANK_FIX },
-  { id: "wadenheben", n: "Wadenheben", g: "beine", x: ["fuss"], r: 15, tp: [1, 1.5],
+  { id: "wadenheben", lv: [1, 4], n: "Wadenheben", g: "beine", x: ["fuss"], r: 15, tp: [1, 1.5],
     f: [P(100, 76, 0, [126, 50], 0, [100, 120], [103, 120]), P(100, 71, 0, [126, 46], 0, [100, 115], [103, 115], { fa: 45 })], p: [["wall", 129, 1]],
     c: ["Hände zur Stabilisierung an die Wand", "Fersen so hoch wie möglich heben, kurz halten", "Langsam wieder absenken"],
     e: "Weniger hoch, dafür ruhig", s2: "Einbeinig ausführen" },
-  { id: "beinstrecken", n: "Beinstrecken im Sitzen", g: "beine", x: ["knie"], eq: "bank|kasten", sd: 1, r: 12, tp: [1.5, 1.5],
+  { id: "beinstrecken", lv: [1, 2], n: "Beinstrecken im Sitzen", g: "beine", x: ["knie"], eq: "bank|kasten", sd: 1, r: 12, tp: [1.5, 1.5],
     f: [P(95, 96, 0, [2, 30, 1], 0, [117, 117], [119, 117]), P(95, 96, 0, [2, 30, 1], 0, [138, 97], [119, 117])], p: [["bench", 78, 36, 101]],
     c: ["Aufrecht auf der Bank sitzen, Hände stützen neben dem Gesäss", "Ein Bein strecken, bis es waagrecht ist, Fussspitze anziehen", "Oben 1 Sekunde halten, langsam senken"],
     e: "Bein nur so weit strecken, wie es angenehm ist", s2: "Oben 3 Sekunden halten" },
-  { id: "beinheben_gestreckt", n: "Gestrecktes Beinheben", g: "beine", x: ["huefte"], sd: 1, r: 12, tp: [1.5, 1.5],
+  { id: "beinheben_gestreckt", lv: [1, 2], n: "Gestrecktes Beinheben", g: "beine", x: ["huefte"], sd: 1, r: 12, tp: [1.5, 1.5],
     f: [P(95, 117, -90, [91, 119], 0, [139, 117], [118, 120]), P(95, 117, -90, [91, 119], 0, [129, 88], [118, 120])], p: [MAT],
     c: ["Rückenlage, ein Bein aufgestellt, das andere gestreckt", "Gestrecktes Bein bis auf Kniehöhe des anderen heben", "Oberschenkel anspannen, Knie bleibt gestreckt, langsam senken"],
     e: "Bein weniger hoch heben", s2: "Oben 3 Sekunden halten, Bein unten nicht ablegen" },
-  { id: "trx_squat", n: "TRX-Kniebeuge", g: "beine", x: ["knie", "fuss", "huefte", "hand"], eq: "trx", r: 12, tp: [2, 2],
+  { id: "trx_squat", lv: [1, 2], n: "TRX-Kniebeuge", g: "beine", x: ["knie", "fuss", "huefte", "hand"], eq: "trx", r: 12, tp: [2, 2],
     f: [P(100, 76, -4, [124, 56], 0, [104, 120], [107, 120]), P(86, 102, 0, [114, 62], 0, [104, 120], [107, 120])], p: [["ladder", 168], ["trx", [166, 20], "a"]],
     c: ["Griffe fassen, Arme fast gestreckt, Gurte leicht gespannt", "Gesäss weit nach hinten-unten, Gewicht auf den Fersen", "Mit den Armen nur so viel helfen wie nötig"],
     e: "Stärker mit den Armen mitziehen", s2: "Einbeinig mit TRX-Hilfe", su: TRX_HOCH + " Gesicht zur Sprossenwand, etwa 1 m Abstand." },
 
   /* ---------- Gesäss & Beinrückseite ---------- */
-  { id: "bridge", n: "Beckenheben (Brücke)", g: "gesaess", x: ["huefte", "ruecken"], r: 12, tp: [1.5, 2],
+  { id: "bridge", lv: [1, 4], n: "Beckenheben (Brücke)", g: "gesaess", x: ["huefte", "ruecken"], r: 12, tp: [1.5, 2],
     f: [P(92, 117, -90, [88, 119], 0, [116, 120], [119, 120]), P(89, 103, -114, [88, 119], 0, [116, 120], [119, 120], { hd: 24 })], p: [MAT],
     c: ["Rückenlage, Füsse hüftbreit aufgestellt, Arme neben dem Körper", "Becken heben, bis Knie, Hüfte und Schultern eine Linie bilden", "Oben Gesäss fest anspannen, langsam senken"],
     e: "Weniger hoch heben", s2: "Einbeinig: ein Bein gestreckt in der Luft halten" },
-  { id: "seitheben", n: "Seitliches Beinheben", g: "gesaess", x: ["huefte"], sd: 1, r: 12, tp: [1.5, 1.5],
+  { id: "seitheben", lv: [1, 4], n: "Seitliches Beinheben", g: "gesaess", x: ["huefte"], sd: 1, r: 12, tp: [1.5, 1.5],
     f: [P(95, 115, -90, [75, 120], [-12, 3, 1], [139, 112], [139, 118]), P(95, 115, -90, [75, 120], [-12, 3, 1], [131, 90], [139, 118])], p: [MAT],
     c: ["Seitenlage, Körper in einer geraden Linie, Kopf auf dem unteren Arm", "Oberes Bein gestreckt anheben, Fussspitze zeigt nach vorne", "Becken nicht nach hinten kippen, langsam senken"],
     e: "Unteres Bein anwinkeln für mehr Stabilität", s2: "Oben 2 Sekunden halten, Bein unten nicht ablegen" },
-  { id: "donkey", n: "Bein-Kick im Vierfüssler", g: "gesaess", x: ["knie", "hand", "huefte", "schulter"], sd: 1, r: 12, tp: [1.5, 1.5],
+  { id: "donkey", lv: [1, 4], n: "Bein-Kick im Vierfüssler", g: "gesaess", x: ["knie", "hand", "huefte", "schulter"], sd: 1, r: 12, tp: [1.5, 1.5],
     f: [QUAD, P(78, 96, 81, [112, 120], 0, [56, 74], [56, 116])], p: [MAT],
     c: ["Vierfüsslerstand: Hände unter den Schultern, Knie unter der Hüfte", "Ein Bein angewinkelt nach hinten-oben schieben, Fusssohle zur Decke", "Rücken bleibt gerade – kein Hohlkreuz"],
     e: "Bein weniger hoch heben", s2: "Oben 2 Sekunden halten" },
-  { id: "hipthrust", n: "Hüftheben an der Langbank", g: "gesaess", x: ["huefte", "ruecken", "knie"], eq: "bank|kasten", r: 12, tp: [1.5, 2],
+  { id: "hipthrust", lv: [2, 4], n: "Hüftheben an der Langbank", g: "gesaess", x: ["huefte", "ruecken", "knie"], eq: "bank|kasten", r: 12, tp: [1.5, 2],
     eb: -1,
     f: [P(97, 117, -55, [93, 110], 0, [124, 120], [127, 120]), P(104, 98, -90, [100, 92], 0, [124, 120], [127, 120])], p: [["bench", 40, 34, 101]],
     c: ["Schulterblätter auf der Bankkante, Füsse hüftbreit aufgestellt", "Hüfte hochdrücken, bis Oberkörper und Oberschenkel waagrecht sind", "Kinn leicht zur Brust, oben Gesäss anspannen"],
     e: "Beckenheben am Boden ausführen", s2: "Oben 3 Sekunden halten oder einbeinig", su: BANK_FIX },
-  { id: "beinheben_bauch", n: "Beinheben in Bauchlage", g: "gesaess", x: ["ruecken", "huefte"], r: 16, tp: [1, 1],
+  { id: "beinheben_bauch", lv: [1, 3], n: "Beinheben in Bauchlage", g: "gesaess", x: ["ruecken", "huefte"], r: 16, tp: [1, 1],
     f: [P(100, 117, 90, [30, 1, 1], 0, [56, 117]), P(100, 117, 90, [30, 1, 1], 0, [58, 104], [56, 117]), P(100, 117, 90, [30, 1, 1], 0, [56, 117], [58, 104])], p: [MAT],
     c: ["Bauchlage, Arme locker nach vorne ablegen, Stirn am Boden", "Abwechselnd ein gestrecktes Bein wenige Zentimeter anheben", "Becken bleibt am Boden, Gesäss anspannen"],
     e: "Bein nur minimal anheben", s2: "Beide Beine gleichzeitig anheben und 2 Sekunden halten" },
-  { id: "trx_curl", n: "TRX-Beinbeuger", g: "gesaess", x: ["knie", "huefte", "ruecken", "fuss"], eq: "trx", r: 10, tp: [1.5, 2],
+  { id: "trx_curl", lv: [3, 4], n: "TRX-Beinbeuger", g: "gesaess", x: ["knie", "huefte", "ruecken", "fuss"], eq: "trx", r: 10, tp: [1.5, 2],
     f: [P(81, 110, -102, [77, 119], 0, [124, 104], 0, { hd: 10 }), P(79, 102, -116, [77, 119], 0, [102, 104], 0, { hd: 22 })], p: [["ladder", 172], ["trx", [170, 20], "f"]],
     c: ["Rückenlage, Fersen in den Schlaufen, Hüfte anheben", "Fersen zum Gesäss ziehen, Hüfte bleibt oben", "Langsam wieder strecken, Arme drücken in den Boden"],
     e: "Hüfte am Boden lassen und nur die Fersen heranziehen", s2: "Hüfte zwischen den Wiederholungen nie ablegen", su: TRX_TIEF + " Rückenlage, Füsse Richtung Sprossenwand." },
 
   /* ---------- Bauch & Rumpf ---------- */
-  { id: "plank", n: "Unterarmstütz (Plank)", g: "rumpf", x: ["schulter", "ellbogen", "ruecken", "fuss"], hold: 30,
+  { id: "plank", lv: [1, 4], n: "Unterarmstütz (Plank)", g: "rumpf", x: ["schulter", "ellbogen", "ruecken", "fuss"], hold: 30,
     f: [P(97.4, 110.3, 81, [146, 119], 0, [55, 117])], p: [MAT],
     c: ["Ellbogen unter den Schultern, Körper bildet eine gerade Linie", "Bauch und Gesäss fest anspannen – kein Hohlkreuz", "Blick zum Boden, ruhig atmen"],
     e: "Knie am Boden abstellen", s2: "Abwechselnd einen Fuss wenige Zentimeter anheben" },
-  { id: "seitstuetz", n: "Seitstütz", g: "rumpf", x: ["schulter", "ellbogen"], sd: 1, hold: 20,
+  { id: "seitstuetz", lv: [2, 4], n: "Seitstütz", g: "rumpf", x: ["schulter", "ellbogen"], sd: 1, hold: 20,
     f: [P(97.4, 110.3, 81, [0, -29, 1], [146, 119], [55, 117])], p: [MAT],
     c: ["Seitlich auf den Unterarm stützen, Ellbogen unter der Schulter", "Hüfte hochdrücken: Kopf, Hüfte und Füsse bilden eine Linie", "Oberer Arm zeigt zur Decke oder liegt auf der Hüfte"],
     e: "Unteres Knie am Boden abstellen", s2: "Oberes Bein anheben" },
-  { id: "crunch", n: "Crunch", g: "rumpf", x: ["nacken", "ruecken"], r: 12, tp: [1.5, 1.5],
+  { id: "crunch", lv: [1, 3], n: "Crunch", g: "rumpf", x: ["nacken", "ruecken"], r: 12, tp: [1.5, 1.5],
     f: [P(95, 117, -90, [-8, -6, 1], 0, [120, 120], [123, 120]), P(95, 117, -68, [-8, -6, 1], 0, [120, 120], [123, 120])], p: [MAT],
     c: ["Rückenlage, Füsse aufgestellt, Hände an den Schläfen", "Schulterblätter vom Boden abheben, unterer Rücken bleibt liegen", "Kinn nicht auf die Brust ziehen – Blick schräg nach oben"],
     e: "Hände auf den Oberschenkeln Richtung Knie schieben", s2: "Oben 2 Sekunden halten" },
-  { id: "deadbug", n: "Käfer (Dead Bug)", g: "rumpf", x: ["huefte"], r: 12, tp: [2, 2],
+  { id: "deadbug", lv: [1, 4], n: "Käfer (Dead Bug)", g: "rumpf", x: ["huefte"], r: 12, tp: [2, 2],
     f: [P(95, 117, -90, [0, -30, 1], 0, [117, 95]), P(95, 117, -90, [-29, -6, 1], [0, -30, 1], [117, 95], [138, 110]), P(95, 117, -90, [0, -30, 1], [-29, -6, 1], [138, 110], [117, 95])], p: [MAT],
     c: ["Rückenlage, Arme zur Decke, Knie und Hüfte im rechten Winkel", "Gegengleich einen Arm und ein Bein langsam Richtung Boden strecken", "Unterer Rücken bleibt die ganze Zeit am Boden"],
     e: "Nur die Beine bewegen, Arme bleiben oben", s2: "Arm und Bein knapp über dem Boden 2 Sekunden halten" },
-  { id: "beinsenken", n: "Beinsenken in Rückenlage", g: "rumpf", x: ["ruecken", "huefte"], r: 10, tp: [2.5, 1.5],
+  { id: "beinsenken", lv: [3, 4], n: "Beinsenken in Rückenlage", g: "rumpf", x: ["ruecken", "huefte"], r: 10, tp: [2.5, 1.5],
     f: [P(95, 117, -90, [91, 119], 0, [97, 73]), P(95, 117, -90, [91, 119], 0, [137, 108])], p: [MAT],
     c: ["Rückenlage, Hände neben oder unter dem Gesäss", "Gestreckte Beine langsam senken – nur so weit, wie der Rücken am Boden bleibt", "Ohne Schwung wieder nach oben führen"],
     e: "Knie anwinkeln oder nur ein Bein senken", s2: "Beine bis knapp über den Boden senken" },
-  { id: "russian", n: "Russian Twist", g: "rumpf", x: ["ruecken", "huefte"], r: 16, tp: [1, 1],
+  { id: "russian", lv: [2, 4], n: "Russian Twist", g: "rumpf", x: ["ruecken", "huefte"], r: 16, tp: [1, 1],
     f: [P(90, 116, -30, [100, 98], 0, [122, 120], [125, 120]), P(90, 116, -30, [84, 110], 0, [122, 120], [125, 120])], p: [MAT],
     c: ["Sitzen, Oberkörper leicht zurücklehnen, Rücken gerade", "Hände zusammen, Oberkörper abwechselnd nach links und rechts drehen", "Hände tippen jeweils neben der Hüfte auf den Boden"],
     e: "Weniger weit zurücklehnen", s2: "Füsse vom Boden abheben" },
-  { id: "bergsteiger", n: "Bergsteiger", g: "rumpf", x: ["hand", "ellbogen", "schulter", "knie", "fuss", "huefte"], r: 20, tp: [0.5, 0.5],
+  { id: "bergsteiger", lv: [2, 4], n: "Bergsteiger", g: "rumpf", x: ["hand", "ellbogen", "schulter", "knie", "fuss", "huefte"], r: 20, tp: [0.5, 0.5],
     f: [HP, P(100.2, 101.9, 69.3, [132, 120], 0, [96, 116], [60, 117]), P(100.2, 101.9, 69.3, [132, 120], 0, [60, 117], [96, 116])],
     c: ["Liegestützposition, Hände unter den Schultern", "Abwechselnd ein Knie zügig Richtung Brust ziehen", "Gesäss bleibt tief, Rumpf angespannt"],
     e: "Langsam Schritt für Schritt oder Hände auf eine Langbank", s2: "Tempo erhöhen" },
-  { id: "knieheben", n: "Knieheben im Hang", g: "rumpf", x: ["schulter", "hand", "ellbogen", "huefte"], eq: "sprossen|reck", r: 10, tp: [1.5, 2], gy: 136,
+  { id: "knieheben", lv: [3, 4], n: "Knieheben im Hang", g: "rumpf", x: ["schulter", "hand", "ellbogen", "huefte"], eq: "sprossen|reck", r: 10, tp: [1.5, 2], gy: 136,
     f: [P(100, 74, 0, [100, 12], [102, 12], [100, 118], [102, 118], { fa: 60 }), P(100, 74, 0, [100, 12], [102, 12], [114, 96], [116, 96], { fa: 30 })], p: [["ladder", 91], ["bar", 101, 12]],
     c: ["An einer hohen Sprosse hängen, Rücken zur Wand", "Knie ohne Schwung bis auf Hüfthöhe hochziehen", "Langsam senken, nicht pendeln"],
     e: "Abwechselnd nur ein Knie heben", s2: "Beine gestreckt bis zur Waagrechten heben", su: "Sprosse oder Stange wählen, an der die Füsse im Hang den Boden knapp nicht berühren. Matte darunter legen." },
 
   /* ---------- Unterer Rücken ---------- */
-  { id: "superman", n: "Rückenstrecker (Superman)", g: "ruecken", x: ["ruecken", "nacken", "schulter"], r: 10, tp: [1.5, 2],
+  { id: "superman", lv: [1, 4], n: "Rückenstrecker (Superman)", g: "ruecken", x: ["ruecken", "nacken", "schulter"], r: 10, tp: [1.5, 2],
     f: [P(100, 117, 90, [164, 118], 0, [56, 117]), P(100, 117, 78, [28, -8, 1], 0, [57, 108])], p: [MAT],
     c: ["Bauchlage, Arme nach vorne gestreckt", "Arme, Brust und Beine gleichzeitig wenige Zentimeter anheben", "Blick zum Boden, Nacken bleibt lang; oben kurz halten"],
     e: "Hände an die Schläfen nehmen oder nur den Oberkörper anheben", s2: "Oben 3 Sekunden halten" },
-  { id: "birddog", n: "Vierfüssler diagonal (Bird-Dog)", g: "ruecken", x: ["hand", "knie", "schulter"], r: 12, tp: [2, 2],
+  { id: "birddog", lv: [1, 3], n: "Vierfüssler diagonal (Bird-Dog)", g: "ruecken", x: ["hand", "knie", "schulter"], r: 12, tp: [2, 2],
     f: [QUAD, P(78, 96, 81, [30, -2, 1], [112, 120], [56, 116], [34, 96]), P(78, 96, 81, [112, 120], [30, -2, 1], [34, 96], [56, 116])], p: [MAT],
     c: ["Vierfüsslerstand, Rücken gerade wie ein Tisch", "Gegengleich einen Arm und ein Bein strecken, bis sie waagrecht sind", "Hüfte bleibt ruhig – nicht aufdrehen; langsam wechseln"],
     e: "Nur das Bein oder nur den Arm strecken", s2: "Ellbogen und Knie unter dem Körper zusammenführen, dann wieder strecken" },
-  { id: "schwimmer", n: "Schwimmer", g: "ruecken", x: ["ruecken", "nacken", "schulter"], r: 24, tp: [0.5, 0.5],
+  { id: "schwimmer", lv: [2, 4], n: "Schwimmer", g: "ruecken", x: ["ruecken", "nacken", "schulter"], r: 24, tp: [0.5, 0.5],
     f: [P(100, 117, 80, [28, -8, 1], 0, [57, 110]), P(100, 117, 80, [27, -14, 1], [29, -2, 1], [56, 115], [58, 104]), P(100, 117, 80, [29, -2, 1], [27, -14, 1], [58, 104], [56, 115])], p: [MAT],
     c: ["Bauchlage, Arme und Beine gestreckt leicht angehoben", "Gegengleich Arm und Bein in kleinen, zügigen Bewegungen heben und senken", "Blick zum Boden, Bauch bleibt angespannt"],
     e: "Langsameres Tempo, zwischendurch ablegen", s2: "Arme und Beine berühren den Boden nie" },
-  { id: "goodmorning", n: "Rumpfbeuge (Good Morning)", g: "ruecken", x: ["ruecken", "huefte", "fuss"], r: 12, tp: [2, 2],
+  { id: "goodmorning", lv: [1, 3], n: "Rumpfbeuge (Good Morning)", g: "ruecken", x: ["ruecken", "huefte", "fuss"], r: 12, tp: [2, 2],
     f: [P(100, 76, 0, [5, 8, 1], 0, [98, 120], [103, 120]), P(92, 78, 68, [-5, 7, 1], 0, [98, 120], [103, 120])],
     c: ["Hüftbreiter Stand, Arme vor der Brust gekreuzt, Knie leicht gebeugt", "Gesäss nach hinten schieben, Oberkörper mit geradem Rücken vorneigen", "Bis fast zur Waagrechten, dann über das Gesäss aufrichten"],
     e: "Weniger weit vorneigen", s2: "Arme gestreckt über den Kopf halten" },
 
   /* ---------- Brust, Schultern & Trizeps ---------- */
-  { id: "liegestuetz", n: "Liegestütz", g: "druecken", x: ["hand", "ellbogen", "schulter", "fuss"], r: 10, tp: [2, 1.5],
+  { id: "liegestuetz", lv: [3, 4], rl: [0, 0, 8, 15], n: "Liegestütz", g: "druecken", x: ["hand", "ellbogen", "schulter", "fuss"], r: 10, tp: [2, 1.5],
     f: [HP, P(102.1, 113.1, 84.7, [132, 120], 0, [60, 117])],
     c: ["Hände etwas breiter als die Schultern, Körper gerade wie ein Brett", "Brust bis knapp über den Boden senken, Ellbogen schräg nach hinten", "Bauch und Gesäss bleiben angespannt"],
     e: "Knie am Boden abstellen oder Hände auf eine Langbank", s2: "Unten 2 Sekunden halten" },
-  { id: "knieliegestuetz", n: "Knie-Liegestütz", g: "druecken", x: ["hand", "ellbogen", "schulter", "knie"], r: 10, tp: [2, 1.5],
+  { id: "knieliegestuetz", lv: [2, 3], n: "Knie-Liegestütz", g: "druecken", x: ["hand", "ellbogen", "schulter", "knie"], r: 10, tp: [2, 1.5],
     f: [P(102.6, 107.1, 59.9, [132, 120], 0, [64, 109]), P(101.4, 115.3, 81, [132, 120], 0, [62, 106])], p: [MAT],
     c: ["Knie am Boden, Hände etwas breiter als die Schultern", "Knie, Hüfte und Schultern bilden eine Linie – Gesäss nicht hochstrecken", "Brust bis knapp über den Boden senken"],
     e: "Hände auf eine Langbank oder an die Wand", s2: "Normaler Liegestütz auf den Füssen" },
-  { id: "erhoeht", n: "Erhöhter Liegestütz", g: "druecken", x: ["hand", "ellbogen", "schulter", "fuss"], eq: "bank|kasten", r: 10, tp: [2, 1.5],
+  { id: "erhoeht", lv: [2, 3], n: "Erhöhter Liegestütz", g: "druecken", x: ["hand", "ellbogen", "schulter", "fuss"], eq: "bank|kasten", r: 10, tp: [2, 1.5],
     f: [P(101.4, 90.2, 51.4, [134, 98], 0, [68, 117]), P(104.4, 102.5, 68.4, [134, 98], 0, [68, 117])], p: [["bench", 120, 34, 101]],
     c: ["Hände auf die Bank, Körper bildet eine gerade Linie", "Brust zur Bankkante senken, Ellbogen nah am Körper", "Kraftvoll hochdrücken, Hüfte hängt nicht durch"],
     e: "Höhere Auflage (Kasten) wählen", s2: "Umgekehrt: Füsse auf die Bank, Hände am Boden", su: BANK_FIX },
-  { id: "wandliegestuetz", n: "Wand-Liegestütz", g: "druecken", x: ["hand", "ellbogen", "schulter", "fuss"], r: 12, tp: [2, 1.5],
+  { id: "wandliegestuetz", lv: [1, 2], n: "Wand-Liegestütz", g: "druecken", x: ["hand", "ellbogen", "schulter", "fuss"], r: 12, tp: [2, 1.5],
     f: [P(108.5, 80.6, 16.3, [147, 52], 0, [97, 120]), P(118.4, 81.7, 29.2, [147, 52], 0, [97, 120])], p: [["wall", 150, 1]],
     c: ["Einen grossen Schritt vor der Wand stehen, Hände auf Schulterhöhe an die Wand", "Körper bleibt gerade, Brust zur Wand senken", "Fersen dürfen abheben"],
     e: "Näher an die Wand stehen", s2: "Füsse weiter weg von der Wand" },
-  { id: "dips", n: "Dips an der Langbank", g: "druecken", x: ["hand", "ellbogen", "schulter"], eq: "bank|kasten", r: 10, tp: [2, 1.5],
+  { id: "dips", lv: [3, 4], rl: [0, 0, 8, 12], n: "Dips an der Langbank", g: "druecken", x: ["hand", "ellbogen", "schulter"], eq: "bank|kasten", r: 10, tp: [2, 1.5],
     f: [P(92, 102, 0, [90, 98], 0, [130, 120], [133, 120]), P(93, 116, 0, [90, 98], 0, [130, 120], [133, 120])], p: [["bench", 60, 34, 101]],
     c: ["Hände neben dem Gesäss auf der Bankkante, Finger zeigen nach vorne", "Gesäss nah an der Bank senken, bis die Oberarme fast waagrecht sind", "Ellbogen zeigen nach hinten, Schultern weg von den Ohren"],
     e: "Füsse näher heranstellen (Knie gebeugt)", s2: "Beine ganz strecken oder einen Fuss anheben", su: BANK_FIX },
-  { id: "trx_press", n: "TRX-Brustpresse", g: "druecken", x: ["hand", "ellbogen", "schulter", "fuss"], eq: "trx", r: 10, tp: [2, 1.5],
+  { id: "trx_press", lv: [1, 3], n: "TRX-Brustpresse", g: "druecken", x: ["hand", "ellbogen", "schulter", "fuss"], eq: "trx", r: 10, tp: [2, 1.5],
     f: [P(88.6, 80.1, 25, [30, 2, 1], 0, [70, 120]), P(97.1, 85.3, 38, [8, 6, 1], 0, [70, 120])], p: [["ladder", 30], ["trx", [32, 22], "a"]],
     c: ["Rücken zur Sprossenwand, Arme gestreckt, Körper gerade nach vorne lehnen", "Ellbogen beugen und die Brust zwischen die Hände senken", "Kraftvoll zurückdrücken, Rumpf bleibt fest"],
     e: "Aufrechter stehen (Füsse weiter weg von der Wand)", s2: "Füsse näher zur Wand – der Körper wird flacher", su: TRX_HOCH + " Mit dem Rücken zur Sprossenwand stehen, die Gurte laufen über die Schultern." },
 
   /* ---------- Oberer Rücken & Bizeps ---------- */
-  { id: "schraegzug", n: "Schrägzüge am Reck", g: "ziehen", x: ["hand", "ellbogen", "schulter"], eq: "reck", r: 8, tp: [1.5, 2],
+  { id: "schraegzug", lv: [2, 4], n: "Schrägzüge am Reck", g: "ziehen", x: ["hand", "ellbogen", "schulter"], eq: "reck", r: 8, tp: [1.5, 2],
     f: [P(117, 109, -76.3, [96, 75], 0, [158, 119]), P(121.4, 98, -60, [96, 75], 0, [158, 119])], p: [["bar", 96, 75], MAT],
     c: ["Unter die Stange hängen, Körper gestreckt, Fersen am Boden", "Brust zur Stange ziehen, Schulterblätter zusammenziehen", "Hüfte bleibt gestreckt, langsam ablassen"],
     e: "Füsse aufstellen (Knie gebeugt) oder Stange höher einstellen", s2: "Füsse auf eine Langbank legen", su: "Reckstange auf Hüfthöhe einstellen und Matte darunter legen." },
-  { id: "klimmzug", n: "Klimmzug", g: "ziehen", x: ["hand", "ellbogen", "schulter"], eq: "reck|sprossen", r: 5, tp: [2, 3], gy: 138,
+  { id: "klimmzug", lv: [3, 4], rl: [0, 0, 3, 5], n: "Klimmzug", g: "ziehen", x: ["hand", "ellbogen", "schulter"], eq: "reck|sprossen", r: 5, tp: [2, 3], gy: 138,
     f: [P(100, 78, 0, [101, 16], 0, [100, 122], [102, 122], { fa: 60 }), P(100, 56, 0, [101, 16], 0, [100, 100], [102, 100], { fa: 60 })], p: [["bar", 101, 16]],
     c: ["Stange etwas breiter als schulterbreit fassen, Arme gestreckt", "Schulterblätter nach unten ziehen, dann hochziehen bis das Kinn über der Stange ist", "Langsam und kontrolliert ablassen"],
     e: "Negativ-Klimmzug: hochspringen und nur langsam ablassen", s2: "Oben 2 Sekunden halten", su: "Matte unter die Stange bzw. die Sprossenwand legen." },
-  { id: "trx_row", n: "TRX-Rudern", g: "ziehen", x: ["hand", "ellbogen", "schulter", "fuss"], eq: "trx", r: 10, tp: [1.5, 2],
+  { id: "trx_row", lv: [1, 4], n: "TRX-Rudern", g: "ziehen", x: ["hand", "ellbogen", "schulter", "fuss"], eq: "trx", r: 10, tp: [1.5, 2],
     f: [P(106, 81.9, -30, [116.7, 41.1], 0, [128, 120]), P(118.9, 77, -12, [8, 8, 1], 0, [128, 120])], p: [["ladder", 168], ["trx", [166, 20], "a"]],
     c: ["Gesicht zur Sprossenwand, Griffe fassen, mit gestrecktem Körper zurücklehnen", "Ellbogen eng am Körper nach hinten ziehen, Brust zu den Händen", "Körper bleibt ein Brett, langsam ablassen"],
     e: "Aufrechter stehen (Füsse weiter weg von der Wand)", s2: "Füsse näher zur Wand – der Körper wird flacher", su: TRX_HOCH + " Gesicht zur Sprossenwand." },
-  { id: "yheben", n: "Y-Heben in Bauchlage", g: "ziehen", x: ["schulter", "nacken"], r: 12, tp: [1.5, 1.5],
+  { id: "yheben", lv: [1, 4], n: "Y-Heben in Bauchlage", g: "ziehen", x: ["schulter", "nacken"], r: 12, tp: [1.5, 1.5],
     f: [P(100, 117, 90, [163, 119], 0, [56, 117]), P(100, 117, 84, [26, -12, 1], 0, [56, 117])], p: [MAT],
     c: ["Bauchlage, Arme in Y-Form nach vorne gestreckt, Daumen zeigen nach oben", "Arme anheben, Schulterblätter nach hinten-unten ziehen", "Stirn bleibt knapp über dem Boden, Beine bleiben liegen"],
     e: "Arme seitlich in T-Form halten", s2: "Oben 3 Sekunden halten" },
-  { id: "latzug", n: "Latzug in Bauchlage", g: "ziehen", x: ["schulter", "nacken", "ellbogen"], r: 12, tp: [1.5, 1.5], eb: -1,
+  { id: "latzug", lv: [1, 4], n: "Latzug in Bauchlage", g: "ziehen", x: ["schulter", "nacken", "ellbogen"], r: 12, tp: [1.5, 1.5], eb: -1,
     f: [P(100, 117, 84, [29, -4, 1], 0, [56, 117]), P(100, 117, 84, [6, -2, 1], 0, [56, 117])], p: [MAT],
     c: ["Bauchlage, Brust leicht angehoben, Arme nach vorne gestreckt", "Ellbogen seitlich nach hinten-unten ziehen, wie bei einem Klimmzug", "Schulterblätter zusammenziehen, dann Arme wieder strecken"],
     e: "Stirn zwischen den Wiederholungen ablegen", s2: "Hinten 2 Sekunden halten" },
-  { id: "hang", n: "Aktives Hängen", g: "ziehen", x: ["hand", "ellbogen", "schulter"], eq: "reck|sprossen", hold: 20, gy: 138,
+  { id: "hang", lv: [1, 4], n: "Aktives Hängen", g: "ziehen", x: ["hand", "ellbogen", "schulter"], eq: "reck|sprossen", hold: 20, gy: 138,
     f: [P(100, 78, 0, [101, 16], 0, [100, 122], [102, 122], { fa: 60 })], p: [["bar", 101, 16]],
     c: ["Stange schulterbreit fassen und hängen", "Schultern aktiv nach unten ziehen (weg von den Ohren)", "Bauch leicht anspannen, nicht pendeln"],
     e: "Füsse leicht am Boden abstützen", s2: "Schulterblätter abwechselnd hochlassen und herunterziehen", su: "Matte unter die Stange bzw. die Sprossenwand legen." },
-  { id: "wandengel", n: "Wandengel", g: "ziehen", x: ["schulter"], r: 10, tp: [2, 2],
+  { id: "wandengel", lv: [1, 3], n: "Wandengel", g: "ziehen", x: ["schulter"], r: 10, tp: [2, 2],
     f: [P(77, 117, 0, [3, -13, 1], 0, [121, 117]), P(77, 117, 0, [1, -30, 1], 0, [121, 117])], p: [["wall", 74, -1]],
     c: ["Mit dem Rücken an die Wand sitzen, Hinterkopf und Rücken berühren die Wand", "Arme in U-Form: Ellbogen und Handrücken an die Wand", "Arme langsam nach oben strecken und wieder senken, ohne den Wandkontakt zu verlieren"],
     e: "Nur so weit strecken, wie der Wandkontakt bleibt", s2: "Im Stehen oder im Wandsitz ausführen" }
@@ -525,7 +540,7 @@ function freePose(ex, sec) {
 /* =====================================================================
    ZUSTAND
    ===================================================================== */
-const S = { inj: new Set(), eq: new Set(), groups: new Set(ORDER), tpl: "alle", dur: 20, sets: 3, snd: true, voice: true };
+const S = { inj: new Set(), eq: new Set(), groups: new Set(ORDER), tpl: "alle", lvl: 2, dur: 20, sets: 3, snd: true, voice: true };
 let PLAN = [], REST = 45, NOTE = "", CUT = false;
 const $ = (id) => document.getElementById(id);
 const STORE = "injurio_v1";
@@ -543,8 +558,16 @@ function save() { // bewusst ohne Verletzungen (Gesundheitsdaten)
   try { localStorage.setItem(STORE, JSON.stringify({ eq: [...S.eq], dur: S.dur, sets: S.sets, snd: S.snd, voice: S.voice })); } catch (e) {}
 }
 const eqOK = (e) => !e.eq || e.eq.split("|").some((q) => S.eq.has(q));
-const usable = (e) => eqOK(e) && !e.x.some((r) => S.inj.has(r));
-const avail = (g) => EX.filter((e) => e.g === g && usable(e));
+const lvOK = (e) => S.lvl >= e.lv[0] && S.lvl <= e.lv[1];
+const usable = (e) => lvOK(e) && eqOK(e) && !e.x.some((r) => S.inj.has(r));
+const avail = (g) => EX.filter((e) => e.g === g && usable(e)).map(lvEx);
+/* Übung mit der Dosierung der gewählten Stufe (Rest der Daten kommt über den Prototyp) */
+function lvEx(e) {
+  const L = LEVELS[S.lvl], o = Object.create(e);
+  if (e.hold) o.hold = Math.max(10, Math.round(e.hold * L.fh / 5) * 5);
+  else o.r = e.rl ? e.rl[S.lvl - 1] : Math.max(4, Math.round(e.r * L.f / (e.r >= 15 ? 2 : 1)) * (e.r >= 15 ? 2 : 1));
+  return o;
+}
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 let toastT;
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), 2200); }
@@ -562,6 +585,7 @@ function renderSetup() {
   $("injChips").innerHTML = Object.keys(REGIONS).map((r) => `<button class="chip inj${S.inj.has(r) ? " on" : ""}" data-r="${r}" aria-pressed="${S.inj.has(r)}">${REGIONS[r]}</button>`).join("");
   const nOk = EX.filter(usable).length;
   $("injNote").textContent = S.inj.size ? `Mit dieser Auswahl passen ${nOk} von ${EX.length} Übungen.` : `Nichts ausgewählt – alle ${nOk} mit dem Material möglichen Übungen stehen zur Verfügung.`;
+  $("lvlChips").innerHTML = Object.keys(LEVELS).map((l) => `<button class="chip${S.lvl === +l ? " on" : ""}" data-l="${l}" aria-pressed="${S.lvl === +l}">${LEVELS[l].p}<span class="lvn"> · ${LEVELS[l].n}</span></button>`).join("");
   $("eqChips").innerHTML = `<button class="chip on fixed" disabled style="opacity:.7;text-decoration:none">Matte</button><button class="chip on fixed" disabled style="opacity:.7;text-decoration:none">Wand</button>` +
     Object.keys(EQUIP).map((e) => `<button class="chip${S.eq.has(e) ? " on" : ""}" data-e="${e}" aria-pressed="${S.eq.has(e)}">${EQUIP[e]}</button>`).join("");
   if (S.tpl !== "eigen") S.groups = new Set(TEMPLATES[S.tpl].g);
@@ -578,6 +602,7 @@ function renderSound() {
 function toggleInj(r) { S.inj.has(r) ? S.inj.delete(r) : S.inj.add(r); renderSetup(); }
 $("bodymap").addEventListener("click", (e) => { const r = e.target.dataset && e.target.dataset.r; if (r) toggleInj(r); });
 $("injChips").addEventListener("click", (e) => { const b = e.target.closest("[data-r]"); if (b) toggleInj(b.dataset.r); });
+$("lvlChips").addEventListener("click", (e) => { const b = e.target.closest("[data-l]"); if (b) { S.lvl = +b.dataset.l; renderSetup(); } });
 $("eqChips").addEventListener("click", (e) => { const b = e.target.closest("[data-e]"); if (!b) return; const q = b.dataset.e; S.eq.has(q) ? S.eq.delete(q) : S.eq.add(q); save(); renderSetup(); });
 $("tplChips").addEventListener("click", (e) => { const b = e.target.closest("[data-t]"); if (!b) return; S.tpl = b.dataset.t; renderSetup(); });
 $("grpChips").addEventListener("click", (e) => { const b = e.target.closest("[data-g]"); if (!b || b.disabled) return; const g = b.dataset.g; S.tpl = "eigen"; S.groups.has(g) ? S.groups.delete(g) : S.groups.add(g); renderSetup(); });
@@ -649,7 +674,7 @@ const dose = (it) => (it.ex.hold ? `${it.sets} × ${it.ex.hold} Sek. halten` : `
 const eqLabel = (e) => e.eq ? e.eq.split("|").filter((q) => S.eq.has(q)).map((q) => EQUIP[q]).join(" oder ") : "";
 function renderPlan() {
   const tot = totalOf(PLAN, REST), sets = PLAN.reduce((a, it) => a + it.sets, 0);
-  $("planMeta").textContent = `ca. ${Math.round(tot / 60)} Min. · ${PLAN.length} Übungen · ${sets} Sätze · ${REST} Sek. Pause`;
+  $("planMeta").textContent = `Stufe ${LEVELS[S.lvl].n} · ca. ${Math.round(tot / 60)} Min. · ${PLAN.length} Übungen · ${sets} Sätze · ${REST} Sek. Pause`;
   $("planNote").innerHTML = NOTE ? `<div class="note" style="margin:0 0 14px">${NOTE}</div>` : "";
   $("planList").innerHTML = PLAN.map((it, i) => {
     const e = it.ex;
