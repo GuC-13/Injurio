@@ -198,7 +198,7 @@
 
   <button class="btn primary big" id="btnBuild">Workout zusammenstellen</button>
   <div class="foot">Es werden keine persönlichen Daten gespeichert – nur Material, Dauer, Sätze und Ton-Einstellung auf diesem Gerät.
-    <div id="appVersionLabel" class="version-label">v2026-11-17.1</div>
+    <div id="appVersionLabel" class="version-label">v2026-11-18.1</div>
   </div>
 </div>
 
@@ -286,8 +286,8 @@ const DURATIONS = [10, 15, 20, 30, 45];
 const LEVELS = {
   1: { n: "Einstieg", p: "0–2 Liegestütze", f: 0.7, fh: 0.6 },
   2: { n: "Grundlagen", p: "3–10 Liegestütze", f: 0.85, fh: 0.8 },
-  3: { n: "Fortgeschritten", p: "10–20 Liegestütze", f: 1, fh: 1 },
-  4: { n: "Stark", p: "20+ Liegestütze", f: 1.3, fh: 1.5 }
+  3: { n: "Fortgeschritten", p: "10–20 Liegestütze", f: 1.2, fh: 1.3 },
+  4: { n: "Stark", p: "20+ Liegestütze", f: 1.6, fh: 2 }
 };
 
 const TRX_HOCH = "TRX an einer der obersten Sprossen einhängen (über Kopfhöhe, ca. 2–2,2 m) und prüfen, ob es hält. Die Griffe hängen dann etwa auf Hüfthöhe.";
@@ -416,7 +416,7 @@ const EX = [
     e: "Weniger weit vorneigen", s2: "Arme gestreckt über den Kopf halten" },
 
   /* ---------- Brust, Schultern & Trizeps ---------- */
-  { id: "liegestuetz", lv: [3, 4], rl: [0, 0, 8, 15], n: "Liegestütz", g: "druecken", x: ["hand", "ellbogen", "schulter", "fuss"], r: 10, tp: [2, 1.5],
+  { id: "liegestuetz", lv: [3, 4], rl: [0, 0, 10, 20], n: "Liegestütz", g: "druecken", x: ["hand", "ellbogen", "schulter", "fuss"], r: 10, tp: [2, 1.5],
     f: [HP, P(102.1, 113.1, 84.7, [132, 120], 0, [60, 117])],
     c: ["Hände etwas breiter als die Schultern, Körper gerade wie ein Brett", "Brust bis knapp über den Boden senken, Ellbogen schräg nach hinten", "Bauch und Gesäss bleiben angespannt"],
     e: "Knie am Boden abstellen oder Hände auf eine Langbank", s2: "Unten 2 Sekunden halten" },
@@ -432,7 +432,7 @@ const EX = [
     f: [P(108.5, 80.6, 16.3, [147, 52], 0, [97, 120]), P(118.4, 81.7, 29.2, [147, 52], 0, [97, 120])], p: [["wall", 150, 1]],
     c: ["Einen grossen Schritt vor der Wand stehen, Hände auf Schulterhöhe an die Wand", "Körper bleibt gerade, Brust zur Wand senken", "Fersen dürfen abheben"],
     e: "Näher an die Wand stehen", s2: "Füsse weiter weg von der Wand" },
-  { id: "dips", lv: [3, 4], rl: [0, 0, 8, 12], n: "Dips an der Langbank", g: "druecken", x: ["hand", "ellbogen", "schulter"], eq: "bank|kasten", r: 10, tp: [2, 1.5],
+  { id: "dips", lv: [3, 4], rl: [0, 0, 10, 15], n: "Dips an der Langbank", g: "druecken", x: ["hand", "ellbogen", "schulter"], eq: "bank|kasten", r: 10, tp: [2, 1.5],
     f: [P(92, 102, 0, [90, 98], 0, [130, 120], [133, 120]), P(93, 116, 0, [90, 98], 0, [130, 120], [133, 120])], p: [["bench", 60, 34, 101]],
     c: ["Hände neben dem Gesäss auf der Bankkante, Finger zeigen nach vorne", "Gesäss nah an der Bank senken, bis die Oberarme fast waagrecht sind", "Ellbogen zeigen nach hinten, Schultern weg von den Ohren"],
     e: "Füsse näher heranstellen (Knie gebeugt)", s2: "Beine ganz strecken oder einen Fuss anheben", su: BANK_FIX },
