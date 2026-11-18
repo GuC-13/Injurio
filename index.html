@@ -133,6 +133,12 @@
     .bodymap { max-height: 220px; }
     .row { grid-template-columns: 96px 1fr; }
     .row .btn { grid-column: 1 / -1; }
+    /* Handy: Pause-Knopf über die ganze Breite, darunter die übrigen Knöpfe nur mit Symbol */
+    .run { grid-template-columns: minmax(0, 1fr); }
+    .run-ctl { flex-wrap: wrap; gap: 8px; }
+    .run-ctl .btn.main { order: -1; flex: 1 1 100%; }
+    .run-ctl .btn, .run-ctl .btn.slim { flex: 1 1 0; min-width: 0; min-height: 52px; padding: 8px 4px; }
+    .run-ctl .lbl { display: none; }
   }
 </style>
 </head>
@@ -198,7 +204,7 @@
 
   <button class="btn primary big" id="btnBuild">Workout zusammenstellen</button>
   <div class="foot">Es werden keine persönlichen Daten gespeichert – nur Material, Dauer, Sätze und Ton-Einstellung auf diesem Gerät.
-    <div id="appVersionLabel" class="version-label">v2026-11-18.1</div>
+    <div id="appVersionLabel" class="version-label">v2026-11-18.2</div>
   </div>
 </div>
 
@@ -241,10 +247,10 @@
   </div>
   <div class="run-ctl">
     <button class="btn slim" id="rQuit" aria-label="Training beenden">✕</button>
-    <button class="btn" id="rPrev">⏮ Zurück</button>
+    <button class="btn" id="rPrev" aria-label="Zurück">⏮<span class="lbl"> Zurück</span></button>
     <button class="btn main" id="rPause">⏸ Pause</button>
     <button class="btn" id="rPlus">+15 s</button>
-    <button class="btn" id="rNext">Überspringen ⏭</button>
+    <button class="btn" id="rNext" aria-label="Überspringen"><span class="lbl">Überspringen </span>⏭</button>
     <button class="btn slim icon" id="rSnd" aria-label="Töne ein/aus">🔔</button>
     <button class="btn slim icon" id="rVoice" aria-label="Sprachansage ein/aus">🗣️</button>
   </div>
@@ -285,8 +291,8 @@ const DURATIONS = [10, 15, 20, 30, 45];
    rl = Wiederholungen pro Stufe (0 = nicht verfügbar); sonst wird r bzw. hold mit f skaliert. */
 const LEVELS = {
   1: { n: "Einstieg", p: "0–2 Liegestütze", f: 0.7, fh: 0.6 },
-  2: { n: "Grundlagen", p: "3–10 Liegestütze", f: 0.85, fh: 0.8 },
-  3: { n: "Fortgeschritten", p: "10–20 Liegestütze", f: 1.2, fh: 1.3 },
+  2: { n: "Grundlagen", p: "3–9 Liegestütze", f: 0.85, fh: 0.8 },
+  3: { n: "Fortgeschritten", p: "10–19 Liegestütze", f: 1.2, fh: 1.3 },
   4: { n: "Stark", p: "20+ Liegestütze", f: 1.6, fh: 2 }
 };
 
@@ -559,8 +565,15 @@ function save() { // bewusst ohne Verletzungen (Gesundheitsdaten)
 }
 const eqOK = (e) => !e.eq || e.eq.split("|").some((q) => S.eq.has(q));
 const lvOK = (e) => S.lvl >= e.lv[0] && S.lvl <= e.lv[1];
-const usable = (e) => lvOK(e) && eqOK(e) && !e.x.some((r) => S.inj.has(r));
-const avail = (g) => EX.filter((e) => e.g === g && usable(e)).map(lvEx);
+const injOK = (e) => !e.x.some((r) => S.inj.has(r));
+/* Bleiben wegen Verletzung weniger als 2 Übungen der Stufe übrig, kommen leichtere Übungen dazu
+   (mit der Dosierung der gewählten Stufe) – z. B. Knie-Liegestütz bei verletztem Fuss auf Stufe Stark. */
+function avail(g) {
+  const base = EX.filter((e) => e.g === g && eqOK(e) && injOK(e));
+  let a = base.filter(lvOK);
+  if (a.length < 2) a = a.concat(base.filter((e) => e.lv[1] < S.lvl).sort((p, q) => q.lv[1] - p.lv[1]).slice(0, 2 - a.length));
+  return a.map(lvEx);
+}
 /* Übung mit der Dosierung der gewählten Stufe (Rest der Daten kommt über den Prototyp) */
 function lvEx(e) {
   const L = LEVELS[S.lvl], o = Object.create(e);
@@ -583,7 +596,7 @@ function renderSetup() {
   $("bodymap").innerHTML = `<circle class="bmh" cx="100" cy="24" r="15"/><path class="bm" d="M100 40V128M76 56H124M76 56L68 90L62 124M124 56L132 90L138 124M88 130H112M88 130V226M112 130V226"/>` +
     HOTS.map((h) => `<circle class="hot${S.inj.has(h[0]) ? " on" : ""}" data-r="${h[0]}" cx="${h[1]}" cy="${h[2]}" r="11"><title>${REGIONS[h[0]]}</title></circle>`).join("");
   $("injChips").innerHTML = Object.keys(REGIONS).map((r) => `<button class="chip inj${S.inj.has(r) ? " on" : ""}" data-r="${r}" aria-pressed="${S.inj.has(r)}">${REGIONS[r]}</button>`).join("");
-  const nOk = EX.filter(usable).length;
+  const nOk = ORDER.reduce((a, g) => a + avail(g).length, 0);
   $("injNote").textContent = S.inj.size ? `Mit dieser Auswahl passen ${nOk} von ${EX.length} Übungen.` : `Nichts ausgewählt – alle ${nOk} mit dem Material möglichen Übungen stehen zur Verfügung.`;
   $("lvlChips").innerHTML = Object.keys(LEVELS).map((l) => `<button class="chip${S.lvl === +l ? " on" : ""}" data-l="${l}" aria-pressed="${S.lvl === +l}">${LEVELS[l].p}<span class="lvn"> · ${LEVELS[l].n}</span></button>`).join("");
   $("eqChips").innerHTML = `<button class="chip on fixed" disabled style="opacity:.7;text-decoration:none">Matte</button><button class="chip on fixed" disabled style="opacity:.7;text-decoration:none">Wand</button>` +
@@ -633,17 +646,17 @@ function stepsOf(plan, rest) {
   return st;
 }
 const totalOf = (plan, rest) => stepsOf(plan, rest).reduce((a, s) => a + s.dur, 0);
-function fits() {
-  for (let r = 60; r >= 20; r -= 5) if (totalOf(PLAN, r) <= S.dur * 60 + 30) { REST = r; return true; }
+function fits(min) {
+  for (let r = 60; r >= (min || 20); r -= 5) if (totalOf(PLAN, r) <= S.dur * 60 + 30) { REST = r; return true; }
   return false;
 }
 function fit(cut) {
   NOTE = "";
   for (;;) {
-    if (fits()) break;
+    if (fits(30)) break; // lieber einen Satz streichen als Pausen unter 30 Sek.
     let k = -1;
     PLAN.forEach((it, i) => { if (it.sets > 1 && (k < 0 || it.sets >= PLAN[k].sets)) k = i; });
-    if (k < 0) { if (PLAN.length > 1) { PLAN.pop(); cut = true; continue; } REST = 20; break; }
+    if (k < 0) { if (fits()) break; if (PLAN.length > 1) { PLAN.pop(); cut = true; continue; } REST = 20; break; }
     PLAN[k].sets--; cut = true;
   }
   const tot = totalOf(PLAN, REST);
@@ -655,7 +668,8 @@ function build() {
   if (!groups.length) { toast("Keine passende Übung – Auswahl anpassen"); return false; }
   const pool = groups.map((g) => shuffle(avail(g)));
   let sets = S.sets;
-  for (;;) { // passt es nicht in die Dauer, zuerst bei allen Muskelgruppen gleich viele Sätze kürzen
+  for (;;) { // passt es nicht in die Dauer, zuerst bei allen Muskelgruppen gleich viele Sätze kürzen –
+    // nur bis 3 Sätze (dann 1 Übung pro Gruppe); darunter kürzt fit() Satz für Satz und nutzt die Zeit besser
     const per = pool.map((av) => {
       const n = Math.min(av.length, sets <= 3 ? 1 : 2), out = [];
       for (let i = 0; i < n; i++) out.push({ ex: av[i], sets: Math.floor(sets / n) + (i < sets % n ? 1 : 0) });
@@ -663,7 +677,7 @@ function build() {
     });
     PLAN = [];
     for (let r = 0; r < 2; r++) per.forEach((a) => { if (a[r]) PLAN.push(a[r]); });
-    if (sets === 1 || fits()) break;
+    if (sets <= 3 || fits()) break;
     sets--;
   }
   PLAN.forEach((it) => { it.want = it.sets; });
