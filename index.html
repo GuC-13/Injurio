@@ -224,7 +224,7 @@
 
   <button class="btn primary big" id="btnBuild">Workout zusammenstellen</button>
   <div class="foot">Es werden keine persönlichen Daten gespeichert – nur Material, Dauer, Sätze und Ton-Einstellung auf diesem Gerät.
-    <div id="appVersionLabel" class="version-label">v2026-12-05.1</div>
+    <div id="appVersionLabel" class="version-label">v2026-12-05.2</div>
   </div>
 </div>
 
@@ -505,7 +505,7 @@ const EXM = {};
 const SWIM_DUR = [15, 20, 25];
 const SW = [
   { id: "s01", n: "Schulterkreisen", b: "Aufwärmen", x: ["schulter", "nacken"], pt: 1,
-    c: ["Im Schneidersitz aufrecht sitzen, Hände auf den Knien", "Schultern hoch – nach hinten – tief – nach vorne kreisen", "Langsam und gross, die Arme bleiben locker"],
+    c: ["Im Schneidersitz aufrecht sitzen, Hände auf den Knien", "Schultern nach vorne – hoch – weit nach hinten (Brust raus) – tief kreisen", "Langsam und gross, Blick bleibt geradeaus"],
     w: "Lockere Schultern sind die Voraussetzung für einen langen Armzug.", e: "Kleinere Kreise" },
   { id: "s02", n: "Armkreisen rückwärts", b: "Aufwärmen", x: ["schulter", "ellbogen"], sd: 1, pt: 1,
     c: ["Aufrecht stehen, ein Arm kreist gestreckt nach hinten", "Der Arm streift beim Hochgehen fast das Ohr", "Hüfte und Oberkörper bleiben ruhig"],
@@ -513,18 +513,18 @@ const SW = [
   { id: "s03", n: "Rumpfdrehung", b: "Aufwärmen", x: ["ruecken", "huefte"], pt: 1.5,
     c: ["Langsitz, Beine gestreckt, Arme vor der Brust verschränkt", "Schultern und Oberkörper drehen abwechselnd nach links und rechts – nicht nur der Kopf", "Becken bleibt ruhig, Wirbelsäule lang"],
     w: "Beim Kraulen und Rückenschwimmen dreht der ganze Körper um seine Längsachse mit.", e: "Knie leicht anwinkeln" },
-  { id: "s04", n: "Kraularmzug", b: "Technik Arme", x: ["schulter", "hand", "knie", "ellbogen"], sd: 1, pt: 1,
-    c: ["Vierfüsslerstand, ein Arm streckt sich weit nach vorne", "Ellbogen bleibt oben, die Hand zeigt nach unten und zieht unter dem Körper bis zur Hüfte", "Arm mit hohem, gebeugtem Ellbogen locker nach vorne zurückführen"],
-    w: "Genau dieser Weg der Hand bringt dich im Wasser vorwärts: weit vorne fassen, bis zur Hüfte durchdrücken.", e: "Langsamer, Rücken bleibt gerade" },
+  { id: "s04", n: "Kraularmzug", b: "Technik Arme", x: ["schulter", "ellbogen", "ruecken"], sd: 1, pt: 1,
+    c: ["Vorgebeugt stehen, Knie leicht gebeugt, Rücken gerade; eine Hand stützt auf dem Oberschenkel", "Der andere Arm streckt sich weit nach vorne, dann bleibt der Ellbogen oben und der Unterarm kippt nach unten", "Hand unter dem Bauch bis zum Oberschenkel nach hinten drücken, Ellbogen hoch und locker nach vorne zurückführen"],
+    w: "Genau dieser Weg der Hand bringt dich im Wasser vorwärts: weit vorne fassen, mit hohem Ellbogen ziehen, bis zur Hüfte durchdrücken.", e: "Weniger tief vorbeugen, langsamer" },
   { id: "s05", n: "Hoher Ellbogen", b: "Technik Arme", x: ["schulter", "ellbogen", "knie"], pt: 1.5,
     c: ["Kniestand, beide Arme gestreckt nach oben", "Oberarme bleiben oben, nur die Unterarme kippen nach vorne", "Ellbogen sinken nicht ab – sie bleiben neben dem Kopf"],
     w: "Der hohe Ellbogen ist das wichtigste Technikmerkmal beim Kraulen: So drückst du mit dem ganzen Unterarm Wasser nach hinten.", e: "Im Schneidersitz ausführen" },
   { id: "s06", n: "Brustarmzug", b: "Technik Arme", x: ["schulter", "knie", "fuss"], pt: 1,
     c: ["Fersensitz, Arme gestreckt nach vorne, Hände zusammen", "Hände schulterbreit auseinander ziehen und unter dem Kinn zusammenführen", "Hände gemeinsam wieder nach vorne schieben – lang machen"],
     w: "Kurzer, kräftiger Zug: Die Hände ziehen nie weiter als bis unter das Kinn.", e: "Im Schneidersitz ausführen" },
-  { id: "s07", n: "Rückenarmzug", b: "Technik Arme", x: ["schulter"], sd: 1, pt: 1.5,
-    c: ["Rückenlage, ein Arm gestreckt über den Kopf nach hinten führen", "Der kleine Finger berührt zuerst den Boden", "Arm mit leicht gebeugtem Ellbogen seitlich zur Hüfte zurückziehen"],
-    w: "Im Wasser taucht der kleine Finger zuerst ein, dann drückt die Hand das Wasser Richtung Füsse.", e: "Arm nur bis zur Senkrechten führen" },
+  { id: "s07", n: "Rückenarmzug", b: "Technik Arme", x: ["schulter", "ellbogen"], sd: 1, pt: 1.5,
+    c: ["Aufrecht stehen, ein Arm gestreckt senkrecht nach oben neben dem Ohr, kleiner Finger zeigt nach aussen", "Arm seitlich absenken, dann Ellbogen beugen: die Hand drückt auf Schulterhöhe Richtung Füsse", "Arm seitlich am Körper bis zum Oberschenkel durchstrecken, dann wieder gestreckt nach oben"],
+    w: "Im Wasser taucht der kleine Finger zuerst ein; mit gebeugtem Ellbogen drückt die Hand das Wasser Richtung Füsse.", e: "Arm nur bis Schulterhöhe heben" },
   { id: "s08", n: "Kraul-Atmung", b: "Technik Atmung", x: ["nacken"], pt: 1.5,
     c: ["Bauchlage, Arme gestreckt nach vorne, Gesicht zum Boden: langsam ausatmen", "Kopf zur Seite drehen, ein Ohr bleibt am Oberarm – kurz einatmen", "Kopf zurückdrehen, abwechselnd links und rechts"],
     w: "Unter Wasser ausatmen, nur zum Einatmen drehen – den Kopf nie heben.", e: "Nur auf eine Seite drehen" },
