@@ -1,5 +1,7 @@
-const CACHE_NAME = "injurio-cache-v4";
-const FILES_TO_CACHE = ["./", "./index.html"];
+const CACHE_NAME = "injurio-cache-v5";
+// Reihenbilder fürs Schwimm-Ersatzprogramm gleich mitladen, damit es in der Halle auch offline läuft
+const SWIM_IMG = Array.from({ length: 16 }, (_, i) => `./img/schwimmen/s${String(i + 1).padStart(2, "0")}.jpg`);
+const FILES_TO_CACHE = ["./", "./index.html", ...SWIM_IMG];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(FILES_TO_CACHE)));
