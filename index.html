@@ -78,6 +78,17 @@
   .sthumb img { display: block; width: 100%; height: auto; }
   .sthumb i { position: absolute; top: 0; bottom: 0; width: 25%; border: 3px solid var(--ph); border-radius: 8px; transition: left .15s; }
   .foot { text-align: center; font-size: 13px; color: var(--muted); margin-top: 18px; }
+  /* Dehnen / Beschwerden / Reha */
+  .info { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; font-size: 15px; margin-top: 12px; }
+  .info p { margin: 0 0 6px; }
+  .info p:last-child { margin-bottom: 0; }
+  .info details { margin-top: 6px; }
+  .info ul { margin: 4px 0; padding-left: 20px; }
+  .ampel { list-style: none; padding: 0 !important; margin: 6px 0 0 !important; display: grid; gap: 4px; }
+  .ampel li { padding-left: 2px; }
+  .sumline { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; font-size: 17px; }
+  .sumline b { font-size: 22px; color: var(--accent); }
+  .chip.sm { min-height: 40px; padding: 6px 13px; font-size: 15px; }
   /* Figuren */
   svg.fig { display: block; width: 100%; height: auto; background: var(--surface-2); border-radius: 14px; }
   .fig line, .fig circle, .fig rect, .fig path { vector-effect: none; }
@@ -162,19 +173,52 @@
 <div id="scrSetup" class="wrap">
   <div class="head">
     <h1>Injur<span>io</span></h1>
-    <div class="muted">Geleitetes Training trotz Verletzung</div>
+    <div class="muted">Geleitetes Training – trotz Verletzung, zum Dehnen und für die Reha</div>
     <div class="sp"></div>
     <button class="btn icon" id="btnSnd" aria-label="Töne ein/aus">🔔</button>
     <button class="btn icon" id="btnVoice" aria-label="Sprachansage ein/aus">🗣️</button>
   </div>
 
   <div class="card">
-    <h2 class="num">Welches Programm?</h2>
-    <p>Krafttraining für den Sportunterricht – oder das Ersatzprogramm für alle, die nicht schwimmen können (Schwimmtechnik an Land).</p>
+    <h2 class="num">Was möchtest du machen?</h2>
     <div class="chips" id="modeChips"></div>
+    <p id="modeTxt" style="margin:12px 0 0"></p>
   </div>
 
-  <div class="card">
+  <!-- Dehnen -->
+  <div class="card" id="cardDh">
+    <h2 class="num">Was willst du dehnen?</h2>
+    <p>Vorlage wählen oder einzelne Dehnungen an- und abwählen. Die Dauer rechnet sich automatisch.</p>
+    <div class="chips" id="dhPre"></div>
+    <div id="dhChips"></div>
+    <div class="two" style="margin-top:6px">
+      <div><div class="sub">Haltezeit pro Dehnung</div><div class="chips" id="dhHold"></div></div>
+      <div><div class="sub">Wiederholungen</div>
+        <div class="stepper"><button class="btn icon" id="dhMinus" aria-label="weniger">−</button><b id="dhReps">2</b><button class="btn icon" id="dhPlus" aria-label="mehr">+</button></div></div>
+    </div>
+    <div class="sumline" id="dhSum"></div>
+    <div class="info" id="dhRules"></div>
+  </div>
+
+  <!-- Beschwerden (Diagnose) -->
+  <div class="card" id="cardDiag">
+    <h2 class="num">Welche Diagnose?</h2>
+    <p>Nur wählen, wenn eine Ärztin, ein Arzt oder die Physio die Diagnose gestellt hat. Das Programm ersetzt keine Behandlung.</p>
+    <div class="chips" id="diagChips"></div>
+    <div id="diagInfo"></div>
+  </div>
+
+  <!-- Reha -->
+  <div class="card" id="cardReha">
+    <h2 class="num">Welche Verletzung?</h2>
+    <p>Nur nach ärztlicher Abklärung. Die Phase richtet sich danach, was du schon schmerzfrei kannst – nicht nach dem Kalender.</p>
+    <div class="chips" id="rehaChips"></div>
+    <div class="sub">Phase</div>
+    <div class="chips" id="phaseChips"></div>
+    <div id="rehaInfo"></div>
+  </div>
+
+  <div class="card" id="cardInj">
     <h2 class="num">Was ist verletzt? <small>(antippen)</small></h2>
     <p>Übungen, die diese Körperstellen belasten, werden weggelassen.</p>
     <div class="inj-grid">
@@ -207,7 +251,7 @@
     <div class="chips" id="grpChips"></div>
   </div>
 
-  <div class="card two">
+  <div class="card two" id="cardDur">
     <div>
       <h2 class="num">Dauer</h2>
       <div class="chips" id="durChips" style="margin-top:10px"></div>
@@ -223,8 +267,8 @@
   </div>
 
   <button class="btn primary big" id="btnBuild">Workout zusammenstellen</button>
-  <div class="foot">Es werden keine persönlichen Daten gespeichert – nur Material, Dauer, Sätze und Ton-Einstellung auf diesem Gerät.
-    <div id="appVersionLabel" class="version-label">v2026-12-05.2</div>
+  <div class="foot">Es werden keine persönlichen Daten gespeichert – nur Material, Dauer, Sätze, Dehnauswahl und Ton-Einstellung auf diesem Gerät. Diagnosen und Verletzungen werden nie gespeichert.
+    <div id="appVersionLabel" class="version-label">v2026-12-08.1</div>
   </div>
 </div>
 
@@ -554,6 +598,222 @@ const SW = [
     w: "Bewegliche Schultern machen den Armzug länger und lockerer.", e: "Weniger stark ziehen" }
 ];
 
+/* ---------- Dehnen: statische Dehnungen (Reihenfolge = Ablauf: Stand → Knien → Sitzen → Liegen, damit man wenig wechseln muss)
+   rg = Körperbereich für die Auswahl, zt = wo es ziehen soll, hold wird durch die gewählte Haltezeit ersetzt ---------- */
+const DH_RG = { beine: "Beine", rumpf: "Hüfte & Rumpf", ober: "Oberkörper" };
+const DH_HOLD = [20, 30, 45];
+const DH = [
+  { id: "d_wade", rg: "beine", n: "Wade", x: ["fuss"], sd: 1, f: [P(98, 86, 35, [146, 56], 0, [70, 120], [118, 120], { fa: -30 })], p: [["wall", 149, 1]],
+    c: ["Schrittstellung vor der Wand, Hände auf Schulterhöhe an die Wand", "Hinteres Bein gestreckt, Ferse bleibt am Boden, Fussspitze zeigt nach vorne", "Hüfte langsam Richtung Wand schieben"],
+    zt: "in der Wade des hinteren Beins", e: "Kleinerer Schritt" },
+  { id: "d_soleus", rg: "beine", n: "Wade tief & Achillessehne", x: ["fuss", "knie"], sd: 1, f: [P(96, 90, 10, [128, 58], 0, [86, 120], [114, 120])], p: [["wall", 131, 1]],
+    c: ["Wie bei der Wadendehnung, aber kleinerer Schritt", "Beide Knie beugen, hintere Ferse bleibt am Boden", "Gewicht nach unten-vorne sinken lassen"],
+    zt: "tief unten in der Wade, oberhalb der Ferse", e: "Knie weniger stark beugen" },
+  { id: "d_quad", rg: "beine", n: "Oberschenkel vorne", x: ["knie", "fuss"], sd: 1, f: [P(100, 76, 0, [92, 76], [129, 50], [92, 75], [100, 120])], p: [["wall", 132, 1]],
+    c: ["Mit einer Hand an der Wand festhalten", "Fuss fassen und die Ferse Richtung Gesäss ziehen, Knie zeigen nach unten", "Becken leicht nach vorne schieben, nicht ins Hohlkreuz fallen"],
+    zt: "vorne im Oberschenkel", e: "In Seitenlage ausführen oder eine Socke/ein Handtuch um den Fuss nehmen" },
+  { id: "d_brust", rg: "ober", n: "Brust", x: ["schulter", "ellbogen"], sd: 1, f: [P(100, 76, 4, [-30, 0, 1], [6, 28, 1], [98, 120], [103, 120])], p: [["wall", 69, -1]],
+    c: ["Seitlich neben der Wand stehen, Arm auf Schulterhöhe nach hinten an die Wand legen", "Oberkörper langsam von der Wand wegdrehen", "Schulter bleibt unten, weg vom Ohr"],
+    zt: "vorne in der Brust und Schulter", e: "Arm tiefer an die Wand legen" },
+  { id: "d_schulter", rg: "ober", n: "Schulter hinten", x: ["schulter"], sd: 1, f: [P(100, 76, 0, [26, -1, 1], [14, 3, 1], [98, 120], [103, 120])],
+    c: ["Einen Arm gestreckt quer vor die Brust nehmen", "Mit der anderen Hand den Oberarm (nicht den Ellbogen) zum Körper ziehen", "Schultern bleiben tief"],
+    zt: "hinten in der Schulter", e: "Weniger stark heranziehen" },
+  { id: "d_trizeps", rg: "ober", n: "Oberarm hinten", x: ["schulter", "ellbogen"], sd: 1, f: [P(100, 76, 0, [-5, -6, 1], [3, -14, 1], [98, 120], [103, 120])], eb: -1,
+    c: ["Eine Hand hinter den Kopf zwischen die Schulterblätter legen, Ellbogen zeigt zur Decke", "Mit der anderen Hand den Ellbogen sanft Richtung Kopf schieben", "Kopf bleibt aufrecht, nicht nach vorne drücken"],
+    zt: "hinten im Oberarm", e: "Hand nur auf die Schulter legen" },
+  { id: "d_nacken", rg: "ober", n: "Nacken", x: ["nacken"], f: [P(100, 76, 0, [4, 28, 1], 0, [98, 120], [103, 120], { hd: 32 })],
+    c: ["Aufrecht stehen, Schultern locker nach unten sinken lassen", "Kinn langsam zur Brust sinken lassen", "Nach der halben Zeit: Ohr Richtung Schulter neigen, dann zur anderen Seite"],
+    zt: "im Nacken und seitlich am Hals", e: "Kopf weniger weit neigen – nie mit der Hand ziehen" },
+  { id: "d_unterarm", rg: "ober", n: "Unterarm & Handgelenk", x: ["hand", "ellbogen"], sd: 1, f: [P(100, 76, 0, [29, -1, 1], [23, -5, 1], [98, 120], [103, 120])],
+    c: ["Arm gestreckt nach vorne, Handfläche zeigt nach vorne, Finger nach oben", "Mit der anderen Hand die Finger sanft zurückziehen", "Danach die Handfläche nach unten drehen und die Hand nach unten ziehen"],
+    zt: "im Unterarm", e: "Ellbogen leicht beugen" },
+  { id: "d_hueftbeuger", rg: "rumpf", n: "Hüftbeuger", x: ["knie", "huefte"], sd: 1, f: [P(98, 100, -4, [8, 27, 1], 0, [64, 121], [124, 120])], p: [MAT],
+    c: ["Kniestand im Ausfallschritt, hinteres Knie auf der Matte, vorderes Knie über der Ferse", "Gesäss anspannen und das Becken nach vorne schieben", "Oberkörper aufrecht – kein Hohlkreuz"],
+    zt: "vorne in der Leiste des hinteren Beins", e: "Weniger weit nach vorne schieben, Kissen unter das Knie" },
+  { id: "d_kind", rg: "rumpf", n: "Rücken & Schultern (Päckchensitz)", x: ["knie", "schulter"], f: [P(82, 106, 110, [150, 121], 0, [74, 121], [76, 121], { hd: -20 })], p: [MAT],
+    c: ["Fersensitz, Oberkörper auf die Oberschenkel ablegen", "Arme weit nach vorne schieben, Stirn auf der Matte", "Ruhig in den Rücken atmen und loslassen"],
+    zt: "im Rücken und unter den Armen", e: "Arme neben dem Körper ablegen" },
+  { id: "d_adduktoren", rg: "beine", n: "Oberschenkel innen", x: ["huefte", "knie"], f: [P(80, 117, 14, [100, 116], 0, [102, 120], [104, 120])], p: [MAT],
+    c: ["Aufrecht sitzen, Fusssohlen aneinander", "Hände halten die Füsse, Knie sinken locker nach aussen", "Rücken gerade, Oberkörper leicht nach vorne neigen"],
+    zt: "innen im Oberschenkel", e: "Füsse weiter weg vom Körper stellen" },
+  { id: "d_ham", rg: "beine", n: "Oberschenkel hinten", x: ["huefte"], sd: 1, f: [P(92, 117, -90, [98, 78], 0, [99, 74], [116, 120])], p: [MAT, ["trx", [99, 73], "a"]],
+    c: ["Rückenlage, ein Bein aufgestellt", "Handtuch oder Springseil um den Fuss des anderen Beins, Bein gestreckt nach oben ziehen", "Knie bleibt fast gestreckt, Becken bleibt am Boden"],
+    zt: "hinten im Oberschenkel – nicht in der Kniekehle", e: "Knie leicht beugen" },
+  { id: "d_gesaess", rg: "rumpf", n: "Gesäss", x: ["huefte", "knie"], sd: 1, f: [P(92, 117, -90, [80, 98], 0, [100, 104], [136, 119])], p: [MAT],
+    c: ["Rückenlage, ein Bein gestreckt", "Das andere Knie mit beiden Händen Richtung gegenüberliegende Schulter ziehen", "Kopf und Schultern bleiben entspannt am Boden"],
+    zt: "im Gesäss", e: "Knie weniger weit heranziehen" },
+  { id: "d_ruecken", rg: "rumpf", n: "Unterer Rücken", x: ["ruecken", "huefte"], f: [P(92, 117, -90, [80, 98], 0, [100, 104], [102, 104])], p: [MAT],
+    c: ["Rückenlage, beide Knie mit den Händen zur Brust ziehen", "Kopf bleibt am Boden, Schultern locker", "Ruhig in den Bauch atmen"],
+    zt: "im unteren Rücken", e: "Hände in die Kniekehlen statt auf die Knie" }
+];
+const DH_PRE = [
+  { n: "Beine nach dem Sport", ids: ["d_wade", "d_quad", "d_hueftbeuger", "d_ham", "d_gesaess"] },
+  { n: "Ganzer Körper", ids: ["d_wade", "d_quad", "d_brust", "d_schulter", "d_hueftbeuger", "d_ham", "d_gesaess", "d_ruecken"] },
+  { n: "Oberkörper & Haltung", ids: ["d_brust", "d_schulter", "d_trizeps", "d_nacken", "d_unterarm", "d_kind"] },
+  { n: "Alle", ids: null }, { n: "Keine", ids: [] }
+];
+const DH_RULES = `<p><b>So dehnst du richtig</b></p><ul class="cues">
+  <li>Langsam in die Position gehen, bis es <b>deutlich zieht</b> – ziehen ja, <b>wehtun nein</b> (kein Stechen, Brennen oder Kribbeln).</li>
+  <li>Ruhig halten, <b>nicht wippen</b>.</li>
+  <li>Ruhig weiteratmen und den Muskel beim Ausatmen bewusst <b>lockerlassen</b>. Wird das Ziehen schwächer, ein kleines Stück weitergehen.</li>
+  <li>Langsam aus der Dehnung herauskommen.</li>
+  <li><b>Nicht dehnen</b> bei einer frischen Zerrung oder Verletzung (die ersten Tage) – dann zuerst Reha.</li></ul>
+  <details><summary>Warum so lange? Studienlage</summary><ul>
+  <li>Empfehlung des American College of Sports Medicine (ACSM, 2021): jede Dehnung 10–30 Sek. halten, 2–4 Wiederholungen, insgesamt ca. 60 Sek. pro Muskel, mindestens 2–3× pro Woche.</li>
+  <li>Thomas et al. (2018, Int J Sports Med): Die Beweglichkeit nimmt messbar zu ab ca. 5 Min. Dehnen pro Muskel und Woche.</li>
+  <li>Behm et al. (2016, Appl Physiol Nutr Metab): Kurzes Dehnen (unter 60 Sek. pro Muskel) schadet der Leistung kaum. Vor dem Sport ist trotzdem dynamisches Aufwärmen die erste Wahl – das längere Dehnen gehört nach dem Sport.</li></ul></details>`;
+
+/* ---------- Zusatzübungen für Beschwerden und Reha (gleiches Format wie EX) ---------- */
+const SUPK = (o) => P(92, 117, -90, [88, 119], 0, [112, 120], [115, 120], o); // Rückenlage, Knie gebeugt
+const XT = [
+  { id: "quad_iso", n: "Oberschenkel anspannen", g: "Knie", r: 10, tp: [5, 3],
+    f: [P(80, 117, 12, [100, 115], 0, [124, 119], [126, 119]), P(80, 117, 12, [100, 115], 0, [124, 119], [126, 119], { fa: -35 })], p: [MAT],
+    c: ["Langsitz, Beine gestreckt, Hände auf den Oberschenkeln", "Fussspitzen anziehen und die Kniekehlen fest in den Boden drücken – die Kniescheibe wandert nach oben", "Bis zum tiefen Ton halten, dann lockerlassen"],
+    e: "Ein zusammengerolltes Handtuch unter das Knie legen und weniger fest drücken", s2: "Danach das gestreckte Bein 10 cm anheben" },
+  { id: "halbe_kniebeuge", n: "Halbe Kniebeuge", g: "Knie", r: 10, tp: [2, 2],
+    f: [P(100, 76, 0, [3, 30, 1], 0, [98, 120], [103, 120]), P(92, 88, 16, [24, 6, 1], 0, [98, 120], [103, 120])],
+    c: ["Füsse hüftbreit, Arme nach vorne", "Gesäss nach hinten schieben, nur bis zur halben Tiefe", "Knie zeigen in Richtung Fussspitzen, nicht nach innen"],
+    e: "Noch weniger tief", s2: "Unten 3 Sekunden halten" },
+  { id: "einbeinstand", n: "Einbeinstand", g: "Gleichgewicht", sd: 1, hold: 30,
+    f: [P(100, 76, 0, [16, 22, 1], [-14, 24, 1], [100, 120], [110, 99])],
+    c: ["Auf einem Bein stehen, Knie ganz leicht gebeugt", "Blick auf einen festen Punkt, Arme helfen beim Gleichgewicht", "Fussgewölbe aktiv halten, nicht einknicken"],
+    e: "Mit einem Finger an der Wand halten", s2: "Augen schliessen oder auf einer gefalteten Matte stehen" },
+  { id: "einbein_schwung", n: "Einbeinstand mit Beinschwingen", g: "Gleichgewicht", sd: 1, r: 10, tp: [1.5, 1.5],
+    f: [P(100, 76, 0, [16, 22, 1], [-14, 24, 1], [100, 120], [101, 116]), P(100, 76, 0, [16, 22, 1], [-14, 24, 1], [100, 120], [122, 108]), P(100, 76, 0, [16, 22, 1], [-14, 24, 1], [100, 120], [78, 110])],
+    c: ["Auf einem Bein stehen, Knie leicht gebeugt", "Das freie Bein langsam nach vorne und nach hinten schwingen", "Standfuss bleibt ruhig, Oberkörper aufrecht"],
+    e: "Kleiner schwingen oder an der Wand halten", s2: "Auf einer gefalteten Matte stehen" },
+  { id: "wadenheben_einbein", n: "Einbeiniges Wadenheben", g: "Wade", sd: 1, r: 10, tp: [1.5, 2],
+    f: [P(100, 76, 0, [126, 50], 0, [100, 120], [88, 104]), P(100, 71, 0, [126, 46], 0, [100, 115], [88, 99], { fa: 45 })], p: [["wall", 129, 1]],
+    c: ["Hände zur Stabilisierung an die Wand, auf einem Bein stehen", "Ferse so hoch wie möglich heben", "Langsam (2 Sekunden) wieder absenken"],
+    e: "Beidbeinig hoch, einbeinig langsam runter", s2: "Auf einer Treppenstufe: Ferse unten tiefer sinken lassen" },
+  { id: "wadenheben_sitz", n: "Wadenheben im Sitzen", g: "Wade", r: 15, tp: [1, 1.5],
+    f: [P(95, 96, 0, [16, 22, 1], 0, [117, 117], [119, 117]), P(95, 96, 0, [16, 22, 1], 0, [117, 114], [119, 114], { fa: 32 })], p: [["bench", 78, 36, 101]],
+    c: ["Auf einer Langbank oder einem Stuhl sitzen, Füsse flach am Boden", "Fersen heben, Zehen bleiben am Boden", "Langsam absenken, Hände drücken leicht auf die Oberschenkel"],
+    e: "Ohne Druck der Hände", s2: "Mit den Händen fester auf die Oberschenkel drücken" },
+  { id: "handtuch", n: "Zehen krallen (Handtuch raffen)", g: "Fuss", r: 15, tp: [1, 1],
+    f: [P(95, 96, 0, [16, 22, 1], 0, [117, 117], [119, 117]), P(95, 96, 0, [16, 22, 1], 0, [117, 116], [119, 116], { fa: 22 })], p: [["bench", 78, 36, 101], ["mat", 106, 26]],
+    c: ["Sitzen, Füsse auf einem Handtuch am Boden (barfuss oder in Socken)", "Mit den Zehen das Handtuch zu dir heranraffen", "Ferse bleibt am Boden"],
+    e: "Nur die Zehen krallen und wieder spreizen", s2: "Einen Gegenstand auf das Handtuch legen" },
+  { id: "fuss_pumpen", n: "Fussgelenk bewegen", g: "Fuss", r: 12, tp: [1.5, 1.5],
+    f: [P(80, 117, 12, [100, 115], 0, [124, 119], [126, 119], { fa: -25 }), P(80, 117, 12, [100, 115], 0, [124, 119], [126, 119], { fa: 45 })], p: [MAT],
+    c: ["Langsitz, Hände auf den Oberschenkeln", "Fussspitzen abwechselnd weit anziehen und weit strecken", "Danach mit beiden Füssen grosse Kreise und das ABC in die Luft schreiben"],
+    e: "Kleinere Bewegung", s2: "Mit einem Theraband Widerstand geben" },
+  { id: "huepfen", n: "Linien-Sprünge vor und zurück", g: "Sprung", r: 20, tp: [0.4, 0.4],
+    f: [P(96, 80, 6, [10, 24, 1], 0, [96, 120], [100, 120]), P(104, 70, 2, [8, 26, 1], 0, [106, 112], [110, 112], { fa: 40 }), P(90, 70, 2, [8, 26, 1], 0, [90, 112], [94, 112], { fa: 40 })],
+    c: ["Beidbeinig auf den Fussballen über eine Linie am Boden hüpfen – vor und zurück", "Leise landen, Knie federn und zeigen nach vorne", "Später seitlich und einbeinig"],
+    e: "Langsamer, mit kleinen Hüpfern", s2: "Einbeinig hüpfen" },
+  { id: "bridge_einbein", n: "Einbeiniges Beckenheben", g: "Gesäss & Beinrückseite", sd: 1, r: 10, tp: [1.5, 2],
+    f: [P(92, 117, -90, [88, 119], 0, [116, 120], [136, 104]), P(89, 103, -114, [88, 119], 0, [116, 120], [134, 88], { hd: 24 })], p: [MAT],
+    c: ["Rückenlage, ein Fuss aufgestellt, das andere Bein gestreckt in der Luft", "Becken heben, bis Knie, Hüfte und Schultern eine Linie bilden", "Becken bleibt waagrecht, langsam senken"],
+    e: "Beide Füsse am Boden lassen", s2: "Oben 3 Sekunden halten" },
+  { id: "iso_ham", n: "Fersen in den Boden drücken", g: "Beinrückseite", hold: 15, f: [SUPK()], p: [MAT],
+    c: ["Rückenlage, Knie gebeugt, Fersen am Boden", "Fersen fest in den Boden drücken und Richtung Gesäss ziehen – ohne sie zu bewegen", "Nur so fest, dass es nicht schmerzt; ruhig weiteratmen"],
+    e: "Weniger fest drücken", s2: "Knie weniger stark beugen (Füsse weiter weg)" },
+  { id: "rdl_einbein", n: "Standwaage (einbeinige Rumpfbeuge)", g: "Beinrückseite", sd: 1, r: 8, tp: [2, 2],
+    f: [P(100, 76, 0, [0, 30, 1], 0, [100, 120], [94, 116]), P(94, 78, 72, [4, 30, 1], 0, [100, 120], [52, 82])],
+    c: ["Auf einem Bein stehen, Knie leicht gebeugt", "Oberkörper mit geradem Rücken nach vorne neigen, das freie Bein geht gestreckt nach hinten", "Hüfte bleibt waagrecht; über das Gesäss wieder aufrichten"],
+    e: "Weniger weit neigen, mit einer Hand an der Wand", s2: "Unten 2 Sekunden halten" },
+  { id: "nordic", n: "Nordic Hamstrings", g: "Beinrückseite", r: 5, tp: [3, 1.5],
+    f: [P(100, 99, 0, [10, 16, 1], 0, [78, 121]), P(113, 104, 38, [16, 12, 1], 0, [78, 121])], p: [MAT, ["ladder", 72]],
+    c: ["Kniestand, Fersen unter der untersten Sprosse eingehakt (oder ein Partner hält sie fest)", "Körper gerade von Knie bis Kopf, langsam nach vorne sinken lassen und so lange wie möglich bremsen", "Mit den Händen abfangen und wieder hochdrücken"],
+    e: "Nur ein kleines Stück nach vorne sinken lassen", s2: "Weiter nach vorne bremsen",
+    su: "Matte unter die Knie. Fersen unter die unterste Sprosse der Sprossenwand haken oder von einer Partnerin, einem Partner festhalten lassen." },
+  { id: "adduktor_iso", n: "Knie zusammendrücken", g: "Leiste", hold: 15, f: [SUPK()], p: [MAT, ["ball", 105, 99, 5.5]],
+    c: ["Rückenlage, Knie gebeugt, Ball oder zusammengerollte Jacke zwischen die Knie", "Knie gegen den Ball zusammendrücken", "Nur so fest, dass es nicht schmerzt; ruhig weiteratmen"],
+    e: "Weniger fest drücken", s2: "Dabei das Becken anheben" },
+  { id: "kopenhagen", n: "Kopenhagen-Übung", g: "Leiste", sd: 1, r: 6, tp: [2, 2], eb: -1,
+    f: [P(95, 117, 71, [142, 121], 0, [50, 99], [52, 121]), P(93, 103, 96, [142, 121], 0, [50, 99], [52, 108])], p: [["bench", 34, 36, 101]],
+    c: ["Seitstütz auf dem Unterarm, das obere Bein liegt mit dem Knie oder Fuss auf der Langbank", "Becken anheben, bis der Körper eine Linie bildet – das untere Bein kommt mit nach oben", "Langsam ablassen"],
+    e: "Nur das Knie (nicht den Fuss) auf die Bank legen", s2: "Fuss auf der Bank, oben 2 Sekunden halten", su: BANK_FIX }
+];
+
+/* ---------- Beschwerden (ärztliche Diagnose): Programm = [Übung, Sätze, Wiederholungen bzw. Sekunden] ---------- */
+const AMPEL = `<p><b>Schmerz-Ampel</b> (0 = kein Schmerz, 10 = stärkster Schmerz)</p><ul class="ampel">
+  <li>🟢 <b>0–2:</b> passt – weitermachen. Ein Ziehen oder Müdewerden im Muskel ist normal.</li>
+  <li>🟡 <b>3–4:</b> leichtere Variante, weniger tief oder weniger Wiederholungen.</li>
+  <li>🔴 <b>ab 5</b>, stechender Schmerz oder <b>am nächsten Morgen schlimmer</b> als vorher: Übung weglassen, Lehrperson informieren und ärztlich abklären lassen.</li></ul>`;
+const KNIE_WACHSTUM = [["quad_iso", 2, 8], ["wandsitz", 3, 30], ["bridge", 2, 12], ["seitheben", 2, 12], ["beinheben_gestreckt", 2, 10], ["d_quad", 2, 30], ["d_ham", 2, 30]];
+const DIAG = {
+  osgood: { n: "Morbus Osgood-Schlatter", ort: "Knie",
+    was: "Schmerz und Schwellung am Knochenhöcker unterhalb der Kniescheibe. Im Wachstum zieht die Sehne des vorderen Oberschenkelmuskels stark am noch weichen Knochen. Häufig mit 10–15 Jahren bei Sprung- und Ballsportarten; heilt nach dem Wachstum fast immer aus.",
+    hilft: "Belastung anpassen (Sprünge und Sprints vorübergehend reduzieren, aber aktiv bleiben), Hüfte und Oberschenkel kräftigen, Oberschenkel vorne und hinten dehnen.",
+    nicht: "Tiefe Kniebeugen, auf dem Knie knien, viele Sprünge – solange es schmerzt.",
+    src: ["Rathleff et al. (2020, Orthop J Sports Med): Belastungsanpassung plus Knie- und Hüftkräftigung über 12 Wochen – die meisten Jugendlichen hatten danach deutlich weniger Beschwerden.", "Neuhaus et al. (2021, Phys Ther Sport): Übersichtsarbeit – konservative Behandlung (Belastung anpassen, Kräftigung, Dehnen) ist der Standard."],
+    it: KNIE_WACHSTUM },
+  sinding: { n: "Sinding-Larsen-Johansson", ort: "Knie",
+    was: "Schmerz am unteren Rand der Kniescheibe, wo die Kniescheibensehne ansetzt. Gleiches Prinzip wie Osgood-Schlatter, nur etwas weiter oben; meist mit 10–13 Jahren bei Lauf- und Sprungsportarten.",
+    hilft: "Wird gleich behandelt wie Osgood-Schlatter: Belastung anpassen, Kräftigung von Hüfte und Oberschenkel, Dehnen.",
+    nicht: "Viele Sprünge, tiefe Kniebeugen und Knien – solange es schmerzt.",
+    src: ["Behandlung analog zu Osgood-Schlatter (Rathleff et al. 2020; Neuhaus et al. 2021). Eigene Studien zu Sinding-Larsen-Johansson gibt es kaum."],
+    it: KNIE_WACHSTUM },
+  sever: { n: "Morbus Sever (Ferse)", ort: "Ferse",
+    was: "Schmerz hinten oder unten an der Ferse. Im Wachstum zieht die Achillessehne an der Wachstumsfuge des Fersenbeins. Häufig mit 8–14 Jahren, besonders bei Fussball und Laufen auf hartem Boden.",
+    hilft: "Belastung anpassen, Wade dehnen, Wade und Fuss schmerzfrei kräftigen, gut gedämpfte Schuhe oder Fersenkissen.",
+    nicht: "Barfuss auf hartem Boden rennen und springen, viele Sprünge – solange es schmerzt.",
+    src: ["Wiegerinck et al. (2016, J Pediatr Orthop): Abwarten, Fersenkissen oder Physiotherapie mit Dehnen und Kräftigung – alle Gruppen wurden deutlich besser; die Übungen sind sicher.", "James et al. (2013, J Foot Ankle Res): Übersichtsarbeit zur Behandlung der Fersen-Apophysitis."],
+    it: [["d_wade", 2, 30], ["d_soleus", 2, 30], ["wadenheben", 2, 12], ["handtuch", 2, 15], ["einbeinstand", 2, 30], ["bridge", 2, 12]] },
+  pfss: { n: "Vorderer Knieschmerz (Patellofemorales Schmerzsyndrom)", ort: "Knie",
+    was: "Schmerz rund um oder hinter der Kniescheibe, vor allem beim Treppensteigen, bei Kniebeugen oder nach langem Sitzen. Sehr häufig bei Jugendlichen, besonders bei Mädchen.",
+    hilft: "Kräftigung von Hüfte und Oberschenkel hat die beste Studienlage. Belastung so dosieren, dass das Knie ruhig bleibt.",
+    nicht: "Tiefe Kniebeugen und viele Sprünge, solange sie schmerzen; langes Sitzen mit stark gebeugtem Knie.",
+    src: ["Crossley et al. (2016, Br J Sports Med): internationaler Konsens – Hüft- und Kniekräftigung ist die empfohlene Behandlung."],
+    it: [["seitheben", 2, 12], ["bridge", 2, 12], ["quad_iso", 2, 8], ["wandsitz", 3, 20], ["halbe_kniebeuge", 2, 10], ["einbeinstand", 2, 30], ["d_quad", 2, 30]] },
+  umknicken: { n: "Häufiges Umknicken (instabiles Sprunggelenk)", ort: "Sprunggelenk",
+    was: "Wer schon einmal umgeknickt ist, knickt leichter wieder um: Bänder und Gleichgewichtssinn im Sprunggelenk sind geschwächt.",
+    hilft: "Gleichgewichtstraining auf einem Bein senkt das Risiko für erneutes Umknicken deutlich. Dazu Wade kräftigen und Landungen üben.",
+    nicht: "Nach dem Umknicken lange schonen – Bewegung in schmerzfreiem Rahmen ist besser.",
+    src: ["McGuine & Keene (2006, Am J Sports Med): Gleichgewichtstraining bei Jugendlichen – rund 38 % weniger Umknicken.", "Doherty et al. (2017, Br J Sports Med): Übersicht – Übungstherapie mit Gleichgewichtstraining beugt erneutem Umknicken vor."],
+    it: [["einbeinstand", 3, 30], ["einbein_schwung", 2, 10], ["wadenheben_einbein", 2, 10], ["huepfen", 2, 20], ["ausfallschritt", 2, 10], ["d_wade", 1, 30]] },
+  ruecken: { n: "Rückenschmerzen & Rundrücken (auch Morbus Scheuermann)", ort: "Rücken",
+    was: "Rückenschmerzen bei Jugendlichen sind meist harmlos (ohne Befund). Bei Morbus Scheuermann sind im Wachstum einzelne Wirbel keilförmig gewachsen – der Rücken wird runder.",
+    hilft: "Bewegung statt Schonung: Rumpf und oberen Rücken kräftigen, Brust, Hüftbeuger und Oberschenkel hinten dehnen.",
+    nicht: "Schmerzt es beim <b>Rückwärtsbeugen</b> (Hohlkreuz, Brücke, Turnen)? Zuerst ärztlich abklären lassen – es kann ein Ermüdungsbruch am Wirbel sein. Sofort zum Arzt bei Schmerzen in der Nacht, Fieber, Taubheit oder Schmerz, der ins Bein ausstrahlt.",
+    src: ["Hayden et al. (2021, Cochrane Review): Bewegungstherapie lindert anhaltende Rückenschmerzen (Studien vor allem mit Erwachsenen).", "Bei Morbus Scheuermann gehören Kräftigung und Dehnung zur Standardbehandlung – Umfang mit Ärztin oder Physio absprechen."],
+    it: [["deadbug", 2, 10], ["birddog", 2, 10], ["bridge", 2, 12], ["yheben", 2, 10], ["wandengel", 2, 10], ["latzug", 2, 10], ["d_brust", 2, 30], ["d_hueftbeuger", 2, 30]] }
+};
+
+/* ---------- Reha nach Verletzung: 3 Phasen, Wechsel nach Kriterium (k), nicht nach Kalender ---------- */
+const PHASES = { 1: "1 · Schützen & bewegen", 2: "2 · Aufbauen", 3: "3 · Zurück zum Sport" };
+const REHA = {
+  sprung: { n: "Sprunggelenk umgeknickt", ort: "Bänderzerrung aussen am Sprunggelenk",
+    src: ["Kerkhoffs et al. (2012, Knee Surg Sports Traumatol Arthrosc): Leitlinie – früh belasten und üben statt ruhigstellen.", "Doherty et al. (2017, Br J Sports Med): Übungstherapie mit Gleichgewichtstraining verbessert die Funktion und beugt erneutem Umknicken vor."],
+    ph: [
+      { k: "Gehen ist noch nicht ganz schmerzfrei, der Fuss ist noch geschwollen. Fuss zwischen den Übungen hochlagern.",
+        it: [["fuss_pumpen", 3, 15], ["handtuch", 2, 15], ["wadenheben_sitz", 2, 15], ["bridge", 2, 12], ["deadbug", 2, 10]] },
+      { k: "Gehen und Treppensteigen gehen schmerzfrei.",
+        it: [["wadenheben", 3, 15], ["einbeinstand", 3, 30], ["kniebeuge", 2, 12], ["ausfallschritt", 2, 10], ["fuss_pumpen", 1, 15], ["d_wade", 2, 30]] },
+      { k: "30 Sek. Einbeinstand und 10 einbeinige Wadenheben gehen sicher und schmerzfrei.",
+        it: [["wadenheben_einbein", 3, 12], ["einbein_schwung", 3, 10], ["huepfen", 3, 20], ["rdl_einbein", 2, 8], ["ausfallschritt", 2, 12]] }
+    ] },
+  ham: { n: "Zerrung Oberschenkel hinten", ort: "Muskelzerrung der Beinrückseite",
+    src: ["Askling et al. (2013, Br J Sports Med): Reha mit Übungen, bei denen der Muskel unter Spannung länger wird – schnellere Rückkehr zum Sport.", "van der Horst et al. (2015, Am J Sports Med): Nordic Hamstrings – deutlich weniger Zerrungen im Amateurfussball."],
+    ph: [
+      { k: "Die ersten Tage: Gehen geht wieder, schnelles Gehen zieht noch. In dieser Phase nicht dehnen.",
+        it: [["iso_ham", 3, 15], ["bridge", 2, 10], ["deadbug", 2, 10], ["einbeinstand", 2, 30]] },
+      { k: "Schnelles Gehen ist schmerzfrei, leichtes Dehnen zieht nur noch.",
+        it: [["bridge_einbein", 3, 10], ["goodmorning", 2, 10], ["iso_ham", 2, 20], ["kniebeuge", 2, 12], ["d_ham", 2, 20]] },
+      { k: "Lockeres Joggen und alle Übungen aus Phase 2 gehen schmerzfrei.",
+        it: [["rdl_einbein", 3, 8], ["nordic", 2, 5], ["bridge_einbein", 2, 12], ["ausfallschritt", 2, 10], ["huepfen", 2, 20]] }
+    ] },
+  leiste: { n: "Zerrung Leiste (Adduktoren)", ort: "Muskelzerrung innen am Oberschenkel",
+    src: ["Harøy et al. (2019, Br J Sports Med): Kopenhagen-Übung – rund 40 % weniger Leistenprobleme bei Fussballern.", "Isometrisches Zusammendrücken der Knie lindert Leistenschmerz kurzfristig und ist ein sicherer Einstieg."],
+    ph: [
+      { k: "Gehen geht, seitliche Schritte und Beine spreizen ziehen noch.",
+        it: [["adduktor_iso", 3, 15], ["bridge", 2, 12], ["seitheben", 2, 12], ["deadbug", 2, 10]] },
+      { k: "Gehen, seitliche Schritte und Knie zusammendrücken sind schmerzfrei.",
+        it: [["adduktor_iso", 3, 25], ["seitheben", 2, 15], ["kniebeuge", 2, 12], ["birddog", 2, 10], ["d_adduktoren", 2, 20]] },
+      { k: "Lockeres Joggen und Richtungswechsel im Gehen sind schmerzfrei.",
+        it: [["kopenhagen", 3, 6], ["ausfallschritt", 2, 10], ["seitstuetz", 2, 20], ["huepfen", 2, 20]] }
+    ] }
+};
+const MODES = {
+  kraft: { n: "💪 Kraft", t: "Krafttraining für den Sportunterricht – Übungen, die die Verletzung belasten, fallen weg." },
+  swim: { n: "🏊 Schwimm-Ersatz", t: "Für alle, die nicht schwimmen können: Schwimmtechnik an Land." },
+  dehnen: { n: "🧘 Dehnen", t: "Eigenes Dehnprogramm: auswählen, was gedehnt werden soll – die Dauer rechnet sich automatisch." },
+  diag: { n: "🩺 Beschwerden", t: "Programm bei einer ärztlichen Diagnose, z. B. Osgood-Schlatter, Morbus Sever oder vorderer Knieschmerz." },
+  reha: { n: "🩹 Reha", t: "Aufbau nach einer Verletzung in drei Phasen – z. B. nach Umknicken oder einer Zerrung." }
+};
+
 
 /* =====================================================================
    FIGUREN (Strichfigur mit Zwei-Gelenk-IK)
@@ -597,6 +857,7 @@ function figInner(ex, po) {
     else if (p[0] === "ladder") { s += ln("pl", [p[1], 8], [p[1], gy - 1.5]); for (let y = 12; y < gy - 4; y += 9) s += ln("pt", [p[1] - 3.5, y], [p[1] + 3.5, y]); }
     else if (p[0] === "bar") s += ln("pd", [p[1], p[2]], [p[1], gy]) + `<circle class="pf" cx="${p[1]}" cy="${p[2]}" r="3.4"/>`;
     else if (p[0] === "trx") (p[2] === "a" ? arms : legs).forEach((k) => { s += ln("pt", p[1], k.e); });
+    else if (p[0] === "ball") s += `<circle class="pf" cx="${p[1]}" cy="${p[2]}" r="${p[3]}"/>`;
   });
   s += limb("f", sh, arms[1]) + limb("f", po.h, legs[1]) + foot("f", legs[1]);
   s += ln("n", po.h, sh) + `<circle class="hd" cx="${n1(head[0])}" cy="${n1(head[1])}" r="7"/>`;
@@ -622,8 +883,10 @@ function freePose(ex, sec) {
 /* =====================================================================
    ZUSTAND
    ===================================================================== */
-const S = { mode: "kraft", inj: new Set(), eq: new Set(), groups: new Set(ORDER), tpl: "alle", lvl: 2, dur: 20, sdur: 20, sets: 3, snd: true, voice: true };
+const S = { mode: "kraft", inj: new Set(), eq: new Set(), groups: new Set(ORDER), tpl: "alle", lvl: 2, dur: 20, sdur: 20, sets: 3, snd: true, voice: true,
+  dh: new Set(DH_PRE[0].ids), dhold: 30, dreps: 2, diag: "osgood", reha: "sprung", phase: 1 };
 const SWIMMING = () => S.mode === "swim";
+const GUIDED = () => S.mode === "dehnen" || S.mode === "diag" || S.mode === "reha"; // feste Programme ohne Dauer/Stufe
 let PLAN = [], REST = 45, NOTE = "", CUT = false;
 const $ = (id) => document.getElementById(id);
 const STORE = "injurio_v1";
@@ -633,14 +896,18 @@ function load() {
     (d.eq || []).forEach((e) => EQUIP[e] && S.eq.add(e));
     if (DURATIONS.includes(d.dur)) S.dur = d.dur;
     if (SWIM_DUR.includes(d.sdur)) S.sdur = d.sdur;
-    if (d.mode === "swim") S.mode = "swim";
+    if (d.mode === "swim" || d.mode === "dehnen") S.mode = d.mode;
+    if (Array.isArray(d.dh)) S.dh = new Set(d.dh.filter((id) => DH.some((x) => x.id === id)));
+    if (DH_HOLD.includes(d.dhold)) S.dhold = d.dhold;
+    if (d.dreps >= 1 && d.dreps <= 4) S.dreps = d.dreps;
     if (d.sets >= 1 && d.sets <= 6) S.sets = d.sets;
     if (d.snd === false) S.snd = false;
     if (d.voice === false) S.voice = false;
   } catch (e) {}
 }
-function save() { // bewusst ohne Verletzungen (Gesundheitsdaten)
-  try { localStorage.setItem(STORE, JSON.stringify({ mode: S.mode, eq: [...S.eq], dur: S.dur, sdur: S.sdur, sets: S.sets, snd: S.snd, voice: S.voice })); } catch (e) {}
+function save() { // bewusst ohne Verletzungen, Diagnosen und Reha-Wahl (Gesundheitsdaten) – diese Modi werden auch nicht gemerkt
+  const mode = S.mode === "diag" || S.mode === "reha" ? "kraft" : S.mode;
+  try { localStorage.setItem(STORE, JSON.stringify({ mode, eq: [...S.eq], dur: S.dur, sdur: S.sdur, sets: S.sets, snd: S.snd, voice: S.voice, dh: [...S.dh], dhold: S.dhold, dreps: S.dreps })); } catch (e) {}
 }
 const eqOK = (e) => !e.eq || e.eq.split("|").some((q) => S.eq.has(q));
 const lvOK = (e) => S.lvl >= e.lv[0] && S.lvl <= e.lv[1];
@@ -675,10 +942,20 @@ function renderSetup() {
   $("bodymap").innerHTML = `<circle class="bmh" cx="100" cy="24" r="15"/><path class="bm" d="M100 40V128M76 56H124M76 56L68 90L62 124M124 56L132 90L138 124M88 130H112M88 130V226M112 130V226"/>` +
     HOTS.map((h) => `<circle class="hot${S.inj.has(h[0]) ? " on" : ""}" data-r="${h[0]}" cx="${h[1]}" cy="${h[2]}" r="11"><title>${REGIONS[h[0]]}</title></circle>`).join("");
   $("injChips").innerHTML = Object.keys(REGIONS).map((r) => `<button class="chip inj${S.inj.has(r) ? " on" : ""}" data-r="${r}" aria-pressed="${S.inj.has(r)}">${REGIONS[r]}</button>`).join("");
-  const sw = SWIMMING();
-  $("modeChips").innerHTML = [["kraft", "💪 Krafttraining"], ["swim", "🏊 Schwimm-Ersatz (an Land)"]].map((m) => `<button class="chip${S.mode === m[0] ? " on" : ""}" data-m="${m[0]}" aria-pressed="${S.mode === m[0]}">${m[1]}</button>`).join("");
-  ["cardLvl", "cardEq", "cardTpl", "cardSets"].forEach((c) => { $(c).hidden = sw; });
-  if (sw) {
+  const sw = SWIMMING(), m = S.mode;
+  $("modeChips").innerHTML = Object.keys(MODES).map((k) => `<button class="chip${m === k ? " on" : ""}" data-m="${k}" aria-pressed="${m === k}">${MODES[k].n}</button>`).join("");
+  $("modeTxt").textContent = MODES[m].t;
+  ["cardLvl", "cardEq", "cardTpl", "cardSets"].forEach((c) => { $(c).hidden = m !== "kraft"; });
+  $("cardInj").hidden = m === "diag" || m === "reha";
+  $("cardDur").hidden = GUIDED();
+  $("cardDh").hidden = m !== "dehnen"; $("cardDiag").hidden = m !== "diag"; $("cardReha").hidden = m !== "reha";
+  if (m === "dehnen") renderDh();
+  else if (m === "diag") renderDiag();
+  else if (m === "reha") renderReha();
+  if (m === "dehnen") {
+    const n = DH.filter(injOK).length;
+    $("injNote").textContent = S.inj.size ? `Mit dieser Auswahl passen ${n} von ${DH.length} Dehnungen – die übrigen sind durchgestrichen.` : `Nichts ausgewählt – alle ${DH.length} Dehnungen stehen zur Verfügung.`;
+  } else if (sw) {
     const n = SW.filter(injOK).length;
     $("injNote").textContent = S.inj.size ? `Mit dieser Auswahl passen ${n} von ${SW.length} Schwimmübungen.` : `Nichts ausgewählt – alle ${SW.length} Schwimmübungen stehen zur Verfügung.`;
   } else {
@@ -693,9 +970,50 @@ function renderSetup() {
   $("grpChips").innerHTML = ORDER.map((g) => { const n = avail(g).length; return `<button class="chip${S.groups.has(g) && n ? " on" : ""}" data-g="${g}" ${n ? "" : "disabled"}>${GROUPS[g]} (${n})</button>`; }).join("");
   const dk = sw ? "sdur" : "dur";
   $("durChips").innerHTML = (sw ? SWIM_DUR : DURATIONS).map((d) => `<button class="chip${S[dk] === d ? " on" : ""}" data-d="${d}">${d} Min.</button>`).join("");
-  $("btnBuild").textContent = sw ? "Schwimm-Ersatzprogramm zusammenstellen" : "Workout zusammenstellen";
+  $("btnBuild").textContent = { kraft: "Workout zusammenstellen", swim: "Schwimm-Ersatzprogramm zusammenstellen", dehnen: "Dehnprogramm anzeigen", diag: "Programm anzeigen", reha: "Reha-Programm anzeigen" }[m];
   $("setsVal").textContent = S.sets;
   renderSound();
+}
+const chip = (on, data, txt, cls) => `<button class="chip${cls ? " " + cls : ""}${on ? " on" : ""}" ${data} aria-pressed="${!!on}">${txt}</button>`;
+const srcHtml = (src) => `<details><summary>Studienlage & Quellen</summary><ul>${src.map((s) => `<li>${s}</li>`).join("")}</ul></details>`;
+/* Dehnen: Auswahl nach Körperbereich, Haltezeit, Wiederholungen und laufend berechnete Dauer */
+function renderDh() {
+  const ok = DH.filter(injOK).map((d) => d.id);
+  $("dhPre").innerHTML = DH_PRE.map((p, i) => chip(false, `data-p="${i}"`, p.n, "sm")).join("");
+  $("dhChips").innerHTML = Object.keys(DH_RG).map((rg) => `<div class="sub">${DH_RG[rg]}</div><div class="chips">` +
+    DH.filter((d) => d.rg === rg).map((d) => { const can = ok.includes(d.id); return `<button class="chip${S.dh.has(d.id) && can ? " on" : ""}" data-dh="${d.id}" ${can ? "" : "disabled title=\"wegen Verletzung weggelassen\""}>${d.n}${d.sd ? " <span class=\"lvn\">(L/R)</span>" : ""}</button>`; }).join("") + `</div>`).join("");
+  $("dhHold").innerHTML = DH_HOLD.map((h) => chip(S.dhold === h, `data-h="${h}"`, `${h} Sek.`)).join("");
+  $("dhReps").textContent = S.dreps;
+  const plan = dhPlan(), tot = totalOf(plan, 10);
+  $("dhSum").innerHTML = plan.length ? `<span>${plan.length} Dehnung${plan.length > 1 ? "en" : ""} · je ${S.dreps} × ${S.dhold} Sek.${plan.some((it) => it.ex.sd) ? " (pro Seite)" : ""}</span><span>Dauer ca. <b>${mmss(tot)}</b> Min.</span>` : `<span class="muted">Noch nichts ausgewählt.</span>`;
+  $("dhRules").innerHTML = DH_RULES;
+}
+function dhPlan() {
+  return DH.filter((d) => S.dh.has(d.id) && injOK(d)).map((d) => { const o = Object.create(d); o.hold = S.dhold; return { ex: o, sets: S.dreps, want: S.dreps }; });
+}
+function renderDiag() {
+  $("diagChips").innerHTML = Object.keys(DIAG).map((k) => chip(S.diag === k, `data-dg="${k}"`, DIAG[k].n)).join("");
+  const d = DIAG[S.diag], tot = totalOf(progPlan(d.it), 20);
+  $("diagInfo").innerHTML = `<div class="info"><p><b>Was ist das?</b> ${d.was}</p><p><b>Was hilft?</b> ${d.hilft}</p><p><b>Vorsicht:</b> ${d.nicht}</p>${srcHtml(d.src)}</div>
+    <div class="sumline"><span>${d.it.length} Übungen</span><span>Dauer ca. <b>${mmss(tot)}</b> Min.</span><span class="muted">· 3–4× pro Woche</span></div>
+    <div class="note warn">${AMPEL}</div>`;
+}
+function renderReha() {
+  $("rehaChips").innerHTML = Object.keys(REHA).map((k) => chip(S.reha === k, `data-rh="${k}"`, REHA[k].n)).join("");
+  $("phaseChips").innerHTML = [1, 2, 3].map((p) => chip(S.phase === p, `data-ph="${p}"`, PHASES[p])).join("");
+  const r = REHA[S.reha], ph = r.ph[S.phase - 1], tot = totalOf(progPlan(ph.it), 20);
+  $("rehaInfo").innerHTML = `<div class="info"><p><b>${r.n}</b> · ${r.ort}</p><p><b>Diese Phase passt, wenn:</b> ${ph.k}</p>
+    <p>Klappt die Phase ein paar Tage lang schmerzfrei und ohne Schwellung am nächsten Tag, darfst du zur nächsten wechseln. Wird es schlimmer: eine Phase zurück.</p>${srcHtml(r.src)}</div>
+    <div class="sumline"><span>${ph.it.length} Übungen</span><span>Dauer ca. <b>${mmss(tot)}</b> Min.</span><span class="muted">· täglich bis jeden 2. Tag</span></div>
+    <div class="note warn">${AMPEL}</div>`;
+}
+/* Programm aus [Übung, Sätze, Wiederholungen/Sekunden]; Dehnungen bekommen kurze Pausen */
+function progPlan(items) {
+  return items.map(([id, sets, v]) => {
+    const o = Object.create(EXM[id]);
+    if (o.hold) o.hold = v; else o.r = v;
+    return { ex: o, sets, want: sets, rest: o.dh ? 10 : null };
+  });
 }
 function renderSound() {
   ["btnSnd", "rSnd"].forEach((b) => { $(b).classList.toggle("off", !S.snd); $(b).textContent = S.snd ? "🔔" : "🔕"; });
@@ -710,6 +1028,14 @@ $("tplChips").addEventListener("click", (e) => { const b = e.target.closest("[da
 $("grpChips").addEventListener("click", (e) => { const b = e.target.closest("[data-g]"); if (!b || b.disabled) return; const g = b.dataset.g; S.tpl = "eigen"; S.groups.has(g) ? S.groups.delete(g) : S.groups.add(g); renderSetup(); });
 $("durChips").addEventListener("click", (e) => { const b = e.target.closest("[data-d]"); if (!b) return; S[SWIMMING() ? "sdur" : "dur"] = +b.dataset.d; save(); renderSetup(); });
 $("modeChips").addEventListener("click", (e) => { const b = e.target.closest("[data-m]"); if (!b) return; S.mode = b.dataset.m; save(); renderSetup(); });
+$("dhPre").addEventListener("click", (e) => { const b = e.target.closest("[data-p]"); if (!b) return; const p = DH_PRE[+b.dataset.p]; S.dh = new Set(p.ids || DH.map((d) => d.id)); save(); renderSetup(); });
+$("dhChips").addEventListener("click", (e) => { const b = e.target.closest("[data-dh]"); if (!b || b.disabled) return; const id = b.dataset.dh; S.dh.has(id) ? S.dh.delete(id) : S.dh.add(id); save(); renderSetup(); });
+$("dhHold").addEventListener("click", (e) => { const b = e.target.closest("[data-h]"); if (!b) return; S.dhold = +b.dataset.h; save(); renderSetup(); });
+$("dhMinus").onclick = () => { S.dreps = Math.max(1, S.dreps - 1); save(); renderSetup(); };
+$("dhPlus").onclick = () => { S.dreps = Math.min(4, S.dreps + 1); save(); renderSetup(); };
+$("diagChips").addEventListener("click", (e) => { const b = e.target.closest("[data-dg]"); if (b) { S.diag = b.dataset.dg; renderSetup(); } });
+$("rehaChips").addEventListener("click", (e) => { const b = e.target.closest("[data-rh]"); if (b) { S.reha = b.dataset.rh; renderSetup(); } });
+$("phaseChips").addEventListener("click", (e) => { const b = e.target.closest("[data-ph]"); if (b) { S.phase = +b.dataset.ph; renderSetup(); } });
 $("setsMinus").onclick = () => { S.sets = Math.max(1, S.sets - 1); save(); renderSetup(); };
 $("setsPlus").onclick = () => { S.sets = Math.min(6, S.sets + 1); save(); renderSetup(); };
 function toggleSnd() { S.snd = !S.snd; save(); renderSound(); if (S.snd) { initAudio(); beep(880, 0.12); } }
@@ -730,7 +1056,8 @@ function stepsOf(plan, rest) {
       if (e.sd) st.push({ ty: "work", i, s, side: 0, dur: w }, { ty: "switch", i, s, dur: 6 }, { ty: "work", i, s, side: 1, dur: w });
       else st.push({ ty: "work", i, s, dur: w });
       const last = s === it.sets, ni = last ? i + 1 : i;
-      if (ni < plan.length) st.push({ ty: "rest", i: ni, s: last ? 1 : s + 1, newEx: last, dur: rest + (last ? (e.sw ? 5 : 15) + (plan[ni].ex.eq ? 15 : 0) : 0) });
+      const rs = !last && it.rest != null ? it.rest : rest; // z. B. Dehnung im Reha-Programm: kurze Pause zwischen den Wiederholungen
+      if (ni < plan.length) st.push({ ty: "rest", i: ni, s: last ? 1 : s + 1, newEx: last, dur: rs + (last ? (e.sw || e.dh ? 5 : 15) + (plan[ni].ex.eq ? 15 : 0) : 0) });
     }
   });
   return st;
@@ -773,8 +1100,25 @@ function buildSwim() {
   if (list.length < SW.length) NOTE = (NOTE ? NOTE + " " : "") + `${SW.length - list.length} Übung${SW.length - list.length > 1 ? "en wurden" : " wurde"} wegen der Verletzung weggelassen.`;
   return true;
 }
+/* Dehnen, Beschwerden, Reha: feste Programme, Dauer ergibt sich aus der Auswahl */
+function buildGuided() {
+  CUT = false;
+  if (S.mode === "dehnen") {
+    PLAN = dhPlan(); REST = 10;
+    if (!PLAN.length) { toast("Zuerst mindestens eine Dehnung auswählen"); return false; }
+    NOTE = `<b>Ziehen ja, wehtun nein.</b> Langsam in die Dehnung gehen, nicht wippen, ruhig ausatmen und den Muskel lockerlassen.`;
+    const out = DH.filter((d) => S.dh.has(d.id) && !injOK(d)).length;
+    if (out) NOTE += ` ${out} Dehnung${out > 1 ? "en wurden" : " wurde"} wegen der Verletzung weggelassen.`;
+  } else {
+    const d = S.mode === "diag" ? DIAG[S.diag] : REHA[S.reha].ph[S.phase - 1];
+    PLAN = progPlan(d.it); REST = 20;
+    NOTE = (S.mode === "reha" ? `<p style="margin:0 0 6px"><b>Phase ${PHASES[S.phase]}:</b> ${d.k}</p>` : "") + AMPEL;
+  }
+  return true;
+}
 function build() {
   if (SWIMMING()) return buildSwim();
+  if (GUIDED()) return buildGuided();
   const groups = ORDER.filter((g) => S.groups.has(g) && avail(g).length);
   if (!groups.length) { toast("Keine passende Übung – Auswahl anpassen"); return false; }
   const pool = groups.map((g) => shuffle(avail(g)));
@@ -798,11 +1142,25 @@ function build() {
 const holdTxt = (e) => `${e.hold} Sek.${e.sw ? "" : " halten"}`;
 const dose = (it) => (it.ex.hold ? `${it.sets} × ${holdTxt(it.ex)}` : `${it.sets} × ${it.ex.r} Wiederholungen`) + (it.ex.sd ? (it.ex.sw ? " pro Arm" : " pro Seite") : "");
 const eqLabel = (e) => e.eq ? e.eq.split("|").filter((q) => S.eq.has(q)).map((q) => EQUIP[q]).join(" oder ") : "";
+/* Hinweise unter der Anleitung: je nach Übungsart andere Zeilen */
+function varsHtml(e) {
+  if (e.sw) return `<div><b>Im Wasser:</b> ${e.w}</div><div><b>Leichter:</b> ${e.e}</div>`;
+  if (e.dh) return `<div><b>Ziehen soll es:</b> ${e.zt}</div><div><b>Leichter:</b> ${e.e}</div><div><b>Wichtig:</b> Ziehen ja, wehtun nein – nicht wippen, beim Ausatmen lockerlassen.</div>`;
+  return `<div><b>Leichter:</b> ${e.e}</div>${e.s2 ? `<div><b>Schwerer:</b> ${e.s2}</div>` : ""}`;
+}
 function renderPlan() {
-  const tot = totalOf(PLAN, REST), sets = PLAN.reduce((a, it) => a + it.sets, 0);
-  $("btnShuffle").hidden = SWIMMING();
-  $("planMeta").textContent = SWIMMING() ? `Schwimm-Ersatz · ca. ${Math.round(tot / 60)} Min. · ${PLAN.length} Übungen${PLAN[0] && PLAN[0].sets > 1 ? ` · ${PLAN[0].sets} Durchgänge` : ""}` : `Stufe ${LEVELS[S.lvl].n} · ca. ${Math.round(tot / 60)} Min. · ${PLAN.length} Übungen · ${sets} Sätze · ${REST} Sek. Pause`;
-  $("planNote").innerHTML = NOTE ? `<div class="note" style="margin:0 0 14px">${NOTE}</div>` : "";
+  const tot = totalOf(PLAN, REST), sets = PLAN.reduce((a, it) => a + it.sets, 0), m = S.mode;
+  $("btnShuffle").hidden = m !== "kraft";
+  $("btnStart").textContent = m === "dehnen" ? "▶ Dehnen starten" : "▶ Training starten";
+  $("scrPlan").querySelector("h1").textContent = { kraft: "Dein Workout", swim: "Dein Schwimm-Ersatz", dehnen: "Dein Dehnprogramm", diag: "Dein Programm", reha: "Dein Reha-Programm" }[m];
+  $("planMeta").textContent = {
+    swim: () => `Schwimm-Ersatz · ca. ${Math.round(tot / 60)} Min. · ${PLAN.length} Übungen${PLAN[0] && PLAN[0].sets > 1 ? ` · ${PLAN[0].sets} Durchgänge` : ""}`,
+    dehnen: () => `Dehnen · ca. ${Math.round(tot / 60)} Min. · ${PLAN.length} Dehnungen · je ${S.dhold} Sek.`,
+    diag: () => `${DIAG[S.diag].n} · ca. ${Math.round(tot / 60)} Min. · ${PLAN.length} Übungen`,
+    reha: () => `${REHA[S.reha].n} · Phase ${S.phase} · ca. ${Math.round(tot / 60)} Min.`,
+    kraft: () => `Stufe ${LEVELS[S.lvl].n} · ca. ${Math.round(tot / 60)} Min. · ${PLAN.length} Übungen · ${sets} Sätze · ${REST} Sek. Pause`
+  }[m]();
+  $("planNote").innerHTML = NOTE ? `<div class="note${GUIDED() && m !== "dehnen" ? " warn" : ""}" style="margin:0 0 14px">${NOTE}</div>` : "";
   $("planList").innerHTML = PLAN.map((it, i) => {
     const e = it.ex;
     if (e.sw) return `<div class="row sw"><img class="strip" src="${e.img}" alt="${e.n}: Bewegungsablauf in 4 Phasen">
@@ -811,11 +1169,11 @@ function renderPlan() {
           <div class="variants"><div><b>Im Wasser:</b> ${e.w}</div><div><b>Leichter:</b> ${e.e}</div></div></details></div></div>`;
     return `<div class="row"><svg class="fig anim" data-ex="${e.id}" viewBox="0 0 200 140"></svg>
       <div><h3>${i + 1}. ${e.n}</h3><div class="muted">${dose(it)}</div>
-        <span class="tag">${GROUPS[e.g]}</span>${e.eq ? `<span class="tag eq">${eqLabel(e)}</span>` : ""}
+        <span class="tag">${e.dh ? "Dehnen · " + DH_RG[e.rg] : GROUPS[e.g] || e.g}</span>${e.eq ? `<span class="tag eq">${eqLabel(e)}</span>` : ""}
         <details><summary>Anleitung</summary><ul class="cues">${e.c.map((c) => `<li>${c}</li>`).join("")}</ul>
-          <div class="variants"><div><b>Leichter:</b> ${e.e}</div><div><b>Schwerer:</b> ${e.s2}</div></div>
+          <div class="variants">${varsHtml(e)}</div>
           ${e.su ? `<div class="setup"><b>Aufbau:</b> ${e.su}</div>` : ""}</details></div>
-      <button class="btn" data-swap="${i}">🔄 Tauschen</button></div>`;
+      ${m === "kraft" ? `<button class="btn" data-swap="${i}">🔄 Tauschen</button>` : ""}</div>`;
   }).join("");
 }
 $("planList").addEventListener("click", (e) => {
@@ -885,9 +1243,9 @@ function enter() {
   const side = st.ty === "work" && e.sd ? (st.side ? " · rechte Seite" : " · linke Seite") : "";
   const sideTxt = st.ty === "work" && e.sd ? (e.sw ? (st.side ? " · rechter Arm" : " · linker Arm") : side) : "";
   $("rSet").textContent = e.sw ? `${e.b}${it.sets > 1 ? ` · Durchgang ${st.s} von ${it.sets}` : ""}${sideTxt} · ${holdTxt(e)}${e.sd ? " pro Arm" : ""}`
-    : `Satz ${st.s} von ${it.sets}${side} · ${e.hold ? holdTxt(e) : e.r + " Wiederholungen"}${e.sd ? " pro Seite" : ""}`;
+    : `${e.dh ? "Durchgang" : "Satz"} ${st.s} von ${it.sets}${side} · ${e.hold ? holdTxt(e) : e.r + " Wiederholungen"}${e.sd ? " pro Seite" : ""}`;
   $("rCues").innerHTML = e.c.map((c) => `<li>${c}</li>`).join("");
-  $("rVar").innerHTML = e.sw ? `<div><b>Im Wasser:</b> ${e.w}</div><div><b>Leichter:</b> ${e.e}</div>` : `<div><b>Leichter:</b> ${e.e}</div><div><b>Schwerer:</b> ${e.s2}</div>`;
+  $("rVar").innerHTML = varsHtml(e);
   $("rFig").style.display = e.sw ? "none" : ""; $("rImg").hidden = !e.sw; // SVG kennt .hidden nicht
   if (e.sw && $("rPhImg").getAttribute("src") !== e.img) { $("rPhImg").src = e.img; $("rThImg").src = e.img; }
   const showSetup = e.su && (st.ty === "prep" || (st.ty === "rest" && st.newEx));
@@ -895,7 +1253,8 @@ function enter() {
   if (showSetup) $("rSetup").innerHTML = `<b>Aufbau:</b> ${e.su}`;
   $("rPlus").hidden = st.ty === "work";
   $("rPos").textContent = `Übung ${st.i + 1} von ${PLAN.length}`;
-  if (st.ty === "work") { beep(1175, 0.4); say(e.sd ? (e.sw ? (st.side ? "Rechter Arm. Los!" : "Linker Arm. Los!") : (st.side ? "Rechte Seite. Los!" : "Linke Seite. Los!")) : "Los!"); }
+  if (st.ty === "work" && e.dh) { beep(1175, 0.4); say((e.sd ? (st.side ? "Rechte Seite. " : "Linke Seite. ") : "") + "Langsam dehnen und ruhig atmen."); }
+  else if (st.ty === "work") { beep(1175, 0.4); say(e.sd ? (e.sw ? (st.side ? "Rechter Arm. Los!" : "Linker Arm. Los!") : (st.side ? "Rechte Seite. Los!" : "Linke Seite. Los!")) : "Los!"); }
   else if (st.ty === "rest") { beep(523, 0.35); say(st.newEx ? `Pause. Nächste Übung: ${e.n}.` : "Pause."); }
   else if (st.ty === "prep") say(`Erste Übung: ${e.n}. Mach dich bereit.`);
   else { beep(523, 0.25); say("Seite wechseln."); }
@@ -952,7 +1311,10 @@ function finish() {
   beep(784, 0.2); setTimeout(() => beep(1047, 0.5), 220);
   say("Geschafft! Super gemacht.");
   const sets = PLAN.reduce((a, it) => a + it.sets, 0);
-  $("scrDone").querySelector("p").textContent = SWIMMING() ? "Stark – so bleibt deine Schwimmtechnik in Form." : "Stark – du hast trotz Verletzung trainiert.";
+  $("scrDone").querySelector("p").textContent = {
+    swim: "Stark – so bleibt deine Schwimmtechnik in Form.", dehnen: "Gut gemacht – regelmässig (2–3× pro Woche) dehnen bringt am meisten.",
+    diag: "Stark! Merke dir, wie es sich heute und morgen früh anfühlt (Schmerz-Ampel).", reha: "Stark! Wird es morgen nicht schlimmer, bist du auf gutem Weg.",
+    kraft: "Stark – du hast trotz Verletzung trainiert." }[S.mode];
   $("doneStats").innerHTML = `<div><b>${Math.max(1, Math.round(R.real / 60))}</b>Minuten</div><div><b>${PLAN.length}</b>Übungen</div><div><b>${sets}</b>Sätze</div>`;
   show("scrDone");
 }
@@ -985,7 +1347,8 @@ function loop(ts) {
 /* =====================================================================
    START
    ===================================================================== */
-EX.forEach((e) => { e.F = e.f.map(resolve); EXM[e.id] = e; });
+DH.forEach((e) => { e.dh = 1; e.hold = 30; e.g = "Dehnen"; });
+EX.concat(XT, DH).forEach((e) => { e.F = e.f.map(resolve); EXM[e.id] = e; });
 SW.forEach((e) => { e.sw = 1; e.g = e.b; e.img = `img/schwimmen/${e.id}.jpg`; e.F = [resolve(P(0, 0, 0, [0, 0]))]; });
 load(); renderSetup(); requestAnimationFrame(loop);
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(() => {});
