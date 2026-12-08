@@ -78,6 +78,16 @@
   .sthumb img { display: block; width: 100%; height: auto; }
   .sthumb i { position: absolute; top: 0; bottom: 0; width: 25%; border: 3px solid var(--ph); border-radius: 8px; transition: left .15s; }
   .foot { text-align: center; font-size: 13px; color: var(--muted); margin-top: 18px; }
+  /* Startseite: Kacheln */
+  .tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .tile { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; min-height: 150px; padding: 18px; border-radius: 18px; border: 1.5px solid var(--border); background: var(--card); transition: border-color .15s, transform .1s; }
+  .tile:hover { border-color: var(--accent); }
+  .tile:active { transform: scale(.98); }
+  .tile .ic { font-size: 42px; line-height: 1; }
+  .tile b { font-size: 21px; }
+  .tile span { color: var(--muted); font-size: 15px; }
+  .back { min-height: 44px; padding: 6px 14px; }
+  @media (max-width: 480px) { .tiles { grid-template-columns: 1fr; } .tile { min-height: 0; } }
   /* Dehnen / Beschwerden / Reha */
   .info { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; font-size: 15px; margin-top: 12px; }
   .info p { margin: 0 0 6px; }
@@ -169,21 +179,35 @@
 </head>
 <body>
 
-<!-- ============ Einstellungen ============ -->
-<div id="scrSetup" class="wrap">
+<!-- ============ Startseite ============ -->
+<div id="scrHome" class="wrap">
   <div class="head">
     <h1>Injur<span>io</span></h1>
     <div class="muted">Geleitetes Training – trotz Verletzung, zum Aufwärmen, Dehnen und für die Reha</div>
+  </div>
+  <div class="tiles" id="homeTiles"></div>
+  <div class="note warn" style="margin-top:16px">Nur schmerzfrei trainieren. Anweisungen von Ärztin, Arzt oder Physio gehen immer vor. Bei Gehirnerschütterung, Fieber oder Krankheit: kein Training.</div>
+</div>
+
+<!-- ============ Diverses ============ -->
+<div id="scrMore" class="wrap" hidden>
+  <div class="head">
+    <button class="btn back" id="moreBack">← Übersicht</button>
+    <h1>🧩 Diverses</h1>
+  </div>
+  <div class="tiles" id="moreTiles"></div>
+</div>
+
+<!-- ============ Einstellungen ============ -->
+<div id="scrSetup" class="wrap" hidden>
+  <div class="head">
+    <button class="btn back" id="setupBack">←</button>
+    <h1 id="modeTitle"></h1>
     <div class="sp"></div>
     <button class="btn icon" id="btnSnd" aria-label="Töne ein/aus">🔔</button>
     <button class="btn icon" id="btnVoice" aria-label="Sprachansage ein/aus">🗣️</button>
   </div>
-
-  <div class="card">
-    <h2 class="num">Was möchtest du machen?</h2>
-    <div class="chips" id="modeChips"></div>
-    <p id="modeTxt" style="margin:12px 0 0"></p>
-  </div>
+  <p class="muted" id="modeTxt" style="margin:-4px 0 14px"></p>
 
   <!-- Dehnen -->
   <div class="card" id="cardDh">
@@ -276,7 +300,7 @@
 
   <button class="btn primary big" id="btnBuild">Workout zusammenstellen</button>
   <div class="foot">Es werden keine persönlichen Daten gespeichert – nur Material, Dauer, Sätze, Dehnauswahl und Ton-Einstellung auf diesem Gerät. Diagnosen und Verletzungen werden nie gespeichert.
-    <div id="appVersionLabel" class="version-label">v2026-12-08.2</div>
+    <div id="appVersionLabel" class="version-label">v2026-12-08.3</div>
   </div>
 </div>
 
@@ -337,7 +361,7 @@
   <div class="stats" id="doneStats"></div>
   <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
     <button class="btn" id="btnAgain">Gleiches Workout nochmals</button>
-    <button class="btn primary" id="btnNew">Neues Workout</button>
+    <button class="btn primary" id="btnNew">Zur Übersicht</button>
   </div>
 </div>
 
@@ -860,9 +884,9 @@ const REHA = {
     ] }
 };
 const MODES = {
-  kraft: { n: "💪 Kraft", t: "Krafttraining für den Sportunterricht – Übungen, die die Verletzung belasten, fallen weg." },
+  kraft: { n: "💪 Krafttraining", t: "Krafttraining für den Sportunterricht – Übungen, die die Verletzung belasten, fallen weg." },
   swim: { n: "🏊 Schwimm-Ersatz", t: "Für alle, die nicht schwimmen können: Schwimmtechnik an Land." },
-  warm: { n: "🔥 Aufwärmen", t: "Verletzungen vorbeugen: Aufwärmprogramm mit Laufen, Landen, Gleichgewicht und Fallen (angelehnt an FIFA 11+ Kids)." },
+  warm: { n: "🔥 Aufwärmen (FIFA 11+ Kids)", t: "Verletzungen vorbeugen: Aufwärmprogramm mit Laufen, Landen, Gleichgewicht und Fallen (angelehnt an FIFA 11+ Kids)." },
   dehnen: { n: "🧘 Dehnen", t: "Eigenes Dehnprogramm: auswählen, was gedehnt werden soll – die Dauer rechnet sich automatisch." },
   diag: { n: "🩺 Beschwerden", t: "Programm bei einer ärztlichen Diagnose, z. B. Osgood-Schlatter, Morbus Sever oder vorderer Knieschmerz." },
   reha: { n: "🩹 Reha", t: "Aufbau nach einer Verletzung in drei Phasen – z. B. nach Umknicken oder einer Zerrung." }
@@ -985,8 +1009,8 @@ function lvEx(e) {
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 let toastT;
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), 2200); }
-let SCREEN = "scrSetup";
-function show(id) { SCREEN = id; ["scrSetup", "scrPlan", "scrRun", "scrDone"].forEach((s) => { $(s).hidden = s !== id; }); window.scrollTo(0, 0); }
+let SCREEN = "scrHome";
+function show(id) { SCREEN = id; ["scrHome", "scrMore", "scrSetup", "scrPlan", "scrRun", "scrDone"].forEach((s) => { $(s).hidden = s !== id; }); window.scrollTo(0, 0); }
 const mmss = (s) => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
 
 /* =====================================================================
@@ -998,8 +1022,9 @@ function renderSetup() {
     HOTS.map((h) => `<circle class="hot${S.inj.has(h[0]) ? " on" : ""}" data-r="${h[0]}" cx="${h[1]}" cy="${h[2]}" r="11"><title>${REGIONS[h[0]]}</title></circle>`).join("");
   $("injChips").innerHTML = Object.keys(REGIONS).map((r) => `<button class="chip inj${S.inj.has(r) ? " on" : ""}" data-r="${r}" aria-pressed="${S.inj.has(r)}">${REGIONS[r]}</button>`).join("");
   const sw = SWIMMING(), m = S.mode;
-  $("modeChips").innerHTML = Object.keys(MODES).map((k) => `<button class="chip${m === k ? " on" : ""}" data-m="${k}" aria-pressed="${m === k}">${MODES[k].n}</button>`).join("");
+  $("modeTitle").textContent = MODES[m].n;
   $("modeTxt").textContent = MODES[m].t;
+  $("setupBack").textContent = MORE.includes(m) ? "← Diverses" : "← Übersicht";
   ["cardLvl", "cardEq", "cardTpl", "cardSets"].forEach((c) => { $(c).hidden = m !== "kraft"; });
   $("cardInj").hidden = m === "diag" || m === "reha";
   $("cardDur").hidden = GUIDED();
@@ -1094,7 +1119,16 @@ $("eqChips").addEventListener("click", (e) => { const b = e.target.closest("[dat
 $("tplChips").addEventListener("click", (e) => { const b = e.target.closest("[data-t]"); if (!b) return; S.tpl = b.dataset.t; renderSetup(); });
 $("grpChips").addEventListener("click", (e) => { const b = e.target.closest("[data-g]"); if (!b || b.disabled) return; const g = b.dataset.g; S.tpl = "eigen"; S.groups.has(g) ? S.groups.delete(g) : S.groups.add(g); renderSetup(); });
 $("durChips").addEventListener("click", (e) => { const b = e.target.closest("[data-d]"); if (!b) return; S[SWIMMING() ? "sdur" : "dur"] = +b.dataset.d; save(); renderSetup(); });
-$("modeChips").addEventListener("click", (e) => { const b = e.target.closest("[data-m]"); if (!b) return; S.mode = b.dataset.m; save(); renderSetup(); });
+/* Startseite (4 Kacheln) und Unterseite «Diverses» (3 Kacheln) */
+const HOME = ["kraft", "swim", "dehnen", "more"], MORE = ["warm", "diag", "reha"];
+const tile = (k) => { const t = k === "more" ? { n: "🧩 Diverses", k: "Aufwärmen (FIFA 11+ Kids), Programme bei Beschwerden und Reha nach Verletzungen." } : MODES[k];
+  const [ic, ...rest] = t.n.split(" "); return `<button class="tile" data-m="${k}"><span class="ic">${ic}</span><b>${rest.join(" ")}</b><span>${t.k || t.t}</span></button>`; };
+function renderHome() { $("homeTiles").innerHTML = HOME.map(tile).join(""); $("moreTiles").innerHTML = MORE.map(tile).join(""); }
+function openMode(k) { if (k === "more") return show("scrMore"); S.mode = k; save(); renderSetup(); show("scrSetup"); }
+$("homeTiles").addEventListener("click", (e) => { const b = e.target.closest("[data-m]"); if (b) openMode(b.dataset.m); });
+$("moreTiles").addEventListener("click", (e) => { const b = e.target.closest("[data-m]"); if (b) openMode(b.dataset.m); });
+$("moreBack").onclick = () => show("scrHome");
+$("setupBack").onclick = () => show(MORE.includes(S.mode) ? "scrMore" : "scrHome");
 $("dhPre").addEventListener("click", (e) => { const b = e.target.closest("[data-p]"); if (!b) return; const p = DH_PRE[+b.dataset.p]; S.dh = new Set(p.ids || DH.map((d) => d.id)); save(); renderSetup(); });
 $("dhChips").addEventListener("click", (e) => { const b = e.target.closest("[data-dh]"); if (!b || b.disabled) return; const id = b.dataset.dh; S.dh.has(id) ? S.dh.delete(id) : S.dh.add(id); save(); renderSetup(); });
 $("dhHold").addEventListener("click", (e) => { const b = e.target.closest("[data-h]"); if (!b) return; S.dhold = +b.dataset.h; save(); renderSetup(); });
@@ -1261,7 +1295,7 @@ $("planList").addEventListener("click", (e) => {
 $("btnBuild").onclick = () => { if (build()) { renderPlan(); show("scrPlan"); } };
 $("btnShuffle").onclick = () => { if (build()) renderPlan(); };
 $("btnBack").onclick = () => { renderSetup(); show("scrSetup"); };
-$("btnNew").onclick = () => { renderSetup(); show("scrSetup"); };
+$("btnNew").onclick = () => show("scrHome");
 $("btnStart").onclick = $("btnAgain").onclick = () => startRun();
 
 /* =====================================================================
@@ -1425,7 +1459,7 @@ function loop(ts) {
 DH.forEach((e) => { e.dh = 1; e.hold = 30; e.g = "Dehnen"; });
 EX.concat(XT, DH, WU).forEach((e) => { e.F = e.f.map(resolve); EXM[e.id] = e; });
 SW.forEach((e) => { e.sw = 1; e.g = e.b; e.img = `img/schwimmen/${e.id}.jpg`; e.F = [resolve(P(0, 0, 0, [0, 0]))]; });
-load(); renderSetup(); requestAnimationFrame(loop);
+load(); renderHome(); renderSetup(); show("scrHome"); requestAnimationFrame(loop);
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(() => {});
 </script>
 </body>
