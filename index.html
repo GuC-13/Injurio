@@ -173,7 +173,7 @@
 <div id="scrSetup" class="wrap">
   <div class="head">
     <h1>Injur<span>io</span></h1>
-    <div class="muted">Geleitetes Training – trotz Verletzung, zum Dehnen und für die Reha</div>
+    <div class="muted">Geleitetes Training – trotz Verletzung, zum Aufwärmen, Dehnen und für die Reha</div>
     <div class="sp"></div>
     <button class="btn icon" id="btnSnd" aria-label="Töne ein/aus">🔔</button>
     <button class="btn icon" id="btnVoice" aria-label="Sprachansage ein/aus">🗣️</button>
@@ -206,6 +206,14 @@
     <p>Nur wählen, wenn eine Ärztin, ein Arzt oder die Physio die Diagnose gestellt hat. Das Programm ersetzt keine Behandlung.</p>
     <div class="chips" id="diagChips"></div>
     <div id="diagInfo"></div>
+  </div>
+
+  <!-- Aufwärmen -->
+  <div class="card" id="cardWu">
+    <h2 class="num">Welche Stufe?</h2>
+    <p>7 Übungen, ca. 15 Minuten. Material: Matte; für Stufe 2–3 einen Ball.</p>
+    <div class="chips" id="wuChips"></div>
+    <div class="info" id="wuInfo"></div>
   </div>
 
   <!-- Reha -->
@@ -268,7 +276,7 @@
 
   <button class="btn primary big" id="btnBuild">Workout zusammenstellen</button>
   <div class="foot">Es werden keine persönlichen Daten gespeichert – nur Material, Dauer, Sätze, Dehnauswahl und Ton-Einstellung auf diesem Gerät. Diagnosen und Verletzungen werden nie gespeichert.
-    <div id="appVersionLabel" class="version-label">v2026-12-08.1</div>
+    <div id="appVersionLabel" class="version-label">v2026-12-08.2</div>
   </div>
 </div>
 
@@ -773,6 +781,51 @@ const DIAG = {
 };
 
 /* ---------- Reha nach Verletzung: 3 Phasen, Wechsel nach Kriterium (k), nicht nach Kalender ---------- */
+/* ---------- Aufwärmen angelehnt an FIFA 11+ Kids (7 Übungen, Stufe steigert die Ausführung; wl = Zusatz pro Stufe)
+   an = Haltezeit mit laufender Animation (z. B. Laufen) ---------- */
+const WU_LV = { 1: "Stufe 1 · Einstieg", 2: "Stufe 2 · Mittel", 3: "Stufe 3 · Fortgeschritten" };
+const WU = [
+  { id: "wu_lauf", n: "Laufspiel", g: "Aufwärmen", x: ["knie", "fuss", "huefte"], hold: 120, an: 1, tp: [0.35, 0.35],
+    f: [P(100, 74, 8, [14, 18, 1], [-10, 24, 1], [100, 120], [104, 120]), P(100, 72, 10, [14, 16, 1], [-12, 22, 1], [112, 106], [86, 118]), P(100, 72, 10, [-12, 22, 1], [14, 16, 1], [86, 118], [112, 106])],
+    wl: ["Locker durch die Halle laufen, auf Zuruf die Richtung wechseln", "Dazu seitwärts galoppieren, rückwärts laufen und anfersen", "Dazu kurze Antritte und schnelle Stopps auf Zuruf"],
+    c: ["Kreuz und quer laufen, ohne jemanden zu berühren", "Bei Richtungswechseln Knie beugen und kleine Schritte machen"],
+    e: "Gehen statt laufen", s2: "Tempo erhöhen" },
+  { id: "wu_skating", n: "Eisschnellläufer-Sprünge", g: "Aufwärmen", x: ["knie", "fuss", "huefte"], hold: 30, an: 1, tp: [0.8, 0.8],
+    f: [P(100, 80, 14, [10, 22, 1], [-8, 24, 1], [100, 120], [102, 117]), P(100, 82, 22, [16, 20, 1], [-14, 22, 1], [100, 120], [78, 110]), P(100, 82, 22, [-14, 22, 1], [16, 20, 1], [78, 110], [100, 120])],
+    wl: ["Kleine Sprünge zur Seite, nach der Landung kurz stabil stehen", "Weiter springen und nach jeder Landung 1 Sek. halten", "Weit springen und sofort weiter – ohne Wackeln"],
+    c: ["Seitlich von einem Bein auf das andere springen", "Weich auf dem Vorfuss landen, Knie leicht gebeugt", "Knie zeigt über den Fuss – nicht nach innen knicken"],
+    e: "Nur seitlich schreiten statt springen", s2: "Weiter springen" },
+  { id: "wu_spider", n: "Spiderman", g: "Aufwärmen", x: ["hand", "ellbogen", "schulter", "knie", "fuss"], hold: 30, an: 1, tp: [1, 1],
+    f: [HP, P(100.2, 101.9, 69.3, [132, 120], 0, [100, 112], [60, 117]), P(100.2, 101.9, 69.3, [132, 120], 0, [60, 117], [100, 112])],
+    wl: ["An Ort: abwechselnd ein Knie seitlich zum Ellbogen ziehen", "Langsam vorwärts krabbeln, das Knie geht bei jedem Schritt zum Ellbogen", "Vorwärts und rückwärts krabbeln, Rumpf bleibt ruhig"],
+    c: ["Liegestützposition, Hände unter den Schultern", "Körper bleibt gerade – Gesäss nicht hochstrecken", "Ruhig weiteratmen"],
+    e: "Hände auf eine Langbank oder Knie am Boden", s2: "Schneller krabbeln" },
+  { id: "wu_stand", n: "Einbeinstand", g: "Aufwärmen", x: ["fuss", "knie"], sd: 1, hold: 30,
+    f: [P(100, 76, 0, [16, 22, 1], [-14, 24, 1], [100, 120], [110, 99])],
+    wl: ["Ruhig auf einem Bein stehen", "Einen Ball um den Körper und unter dem Bein durchführen", "Augen schliessen oder einem Partner einen Ball zuwerfen"],
+    c: ["Standknie leicht gebeugt, Fuss bleibt flach am Boden", "Hüfte bleibt waagrecht"],
+    e: "Mit einem Finger an der Wand halten", s2: "Auf einer gefalteten Matte stehen" },
+  { id: "wu_lunge", n: "Ausfallschritt vorwärts", g: "Aufwärmen", x: ["knie", "fuss", "huefte"], r: 10, tp: [1.5, 1.5],
+    f: [P(100, 76, 0, [6, 26, 1], 0, [100, 120], [103, 120]), P(94, 96, 2, [6, 26, 1], 0, [116, 120], [72, 116]), P(94, 96, 2, [6, 26, 1], 0, [72, 116], [116, 120])],
+    wl: ["Kleiner Schritt, nur halb tief", "Grosser Schritt, hinteres Knie bis knapp über den Boden", "Wie Stufe 2, unten den Oberkörper zum vorderen Bein drehen"],
+    c: ["Grosser Schritt nach vorne, abwechselnd links und rechts", "Vorderes Knie bleibt über dem Fuss, zeigt nach vorne", "Oberkörper aufrecht"],
+    e: "Kleinerer Schritt, weniger tief", s2: "Langsamer nach unten" },
+  { id: "wu_seit", n: "Seitstütz", g: "Aufwärmen", x: ["schulter", "ellbogen"], sd: 1, hold: 20,
+    f: [P(97.4, 110.3, 81, [0, -29, 1], [146, 119], [55, 117])], p: [MAT],
+    wl: ["Unteres Knie am Boden abstellen", "Beine gestreckt, Körper in einer Linie", "Beine gestreckt und das obere Bein langsam heben und senken"],
+    c: ["Ellbogen unter der Schulter", "Hüfte hoch – Kopf, Hüfte und Füsse bilden eine Linie"],
+    e: "Unteres Knie am Boden", s2: "Oberes Bein anheben" },
+  { id: "wu_rollen", n: "Fallen und Rollen", g: "Aufwärmen", x: ["ruecken", "nacken"], r: 5, tp: [2, 2],
+    f: [P(92, 99, 32, [28, 0, 1], 0, [98, 120], [103, 120]), P(88, 116, -62, [22, -6, 1], 0, [102, 100], [105, 100], { hd: 30 })], p: [MAT],
+    wl: ["Aus dem Sitzen rückwärts auf den runden Rücken abrollen", "Aus der tiefen Hocke rückwärts abrollen und zurück in die Hocke", "Aus der Hocke seitlich über die Schulter abrollen"],
+    c: ["Kinn zur Brust, Rücken rund wie ein Ball", "Arme bleiben vor dem Körper – nicht mit den Händen abstützen", "Auf der Matte üben"],
+    e: "Kleiner abrollen, aus dem Sitzen", s2: "Schwung nutzen und wieder aufstehen" }
+];
+const WU_INFO = `<p><b>Wozu?</b> Aufwärmen, das gezielt Landen, Gleichgewicht, Rumpfkraft und Fallen übt, beugt Verletzungen vor – am besten 2× pro Woche zu Beginn der Sportstunde.</p>
+  <p><b>Steigern:</b> Mit Stufe 1 beginnen. Klappen alle Übungen sauber (Knie knickt nicht nach innen, Rumpf bleibt ruhig), nach 2–3 Wochen eine Stufe höher.</p>
+  <details><summary>Studienlage & Quellen</summary><ul>
+  <li>Angelehnt an das Programm «FIFA 11+ Kids» (7 Übungen), für den Sportunterricht vereinfacht auf 3 Stufen.</li>
+  <li>Rössler et al. (2018, Sports Med): Kinder (7–14 Jahre), die das Programm 2× pro Woche machten, hatten rund halb so viele Verletzungen und deutlich weniger schwere Verletzungen.</li></ul></details>`;
 const PHASES = { 1: "1 · Schützen & bewegen", 2: "2 · Aufbauen", 3: "3 · Zurück zum Sport" };
 const REHA = {
   sprung: { n: "Sprunggelenk umgeknickt", ort: "Bänderzerrung aussen am Sprunggelenk",
@@ -809,6 +862,7 @@ const REHA = {
 const MODES = {
   kraft: { n: "💪 Kraft", t: "Krafttraining für den Sportunterricht – Übungen, die die Verletzung belasten, fallen weg." },
   swim: { n: "🏊 Schwimm-Ersatz", t: "Für alle, die nicht schwimmen können: Schwimmtechnik an Land." },
+  warm: { n: "🔥 Aufwärmen", t: "Verletzungen vorbeugen: Aufwärmprogramm mit Laufen, Landen, Gleichgewicht und Fallen (angelehnt an FIFA 11+ Kids)." },
   dehnen: { n: "🧘 Dehnen", t: "Eigenes Dehnprogramm: auswählen, was gedehnt werden soll – die Dauer rechnet sich automatisch." },
   diag: { n: "🩺 Beschwerden", t: "Programm bei einer ärztlichen Diagnose, z. B. Osgood-Schlatter, Morbus Sever oder vorderer Knieschmerz." },
   reha: { n: "🩹 Reha", t: "Aufbau nach einer Verletzung in drei Phasen – z. B. nach Umknicken oder einer Zerrung." }
@@ -875,7 +929,7 @@ function repK(ex, t) { // t = Sekunden innerhalb einer Wiederholung
   return t < ex.tp[0] ? t / ex.tp[0] : 1 - (t - ex.tp[0]) / ex.tp[1];
 }
 function freePose(ex, sec) {
-  if (ex.hold) return ex.F[ex.F.length - 1];
+  if (ex.hold && !ex.an) return ex.F[ex.F.length - 1];
   const D = ex.tp[0] + ex.tp[1];
   return poseAt(ex, Math.floor(sec / D), repK(ex, sec % D));
 }
@@ -884,9 +938,9 @@ function freePose(ex, sec) {
    ZUSTAND
    ===================================================================== */
 const S = { mode: "kraft", inj: new Set(), eq: new Set(), groups: new Set(ORDER), tpl: "alle", lvl: 2, dur: 20, sdur: 20, sets: 3, snd: true, voice: true,
-  dh: new Set(DH_PRE[0].ids), dhold: 30, dreps: 2, diag: "osgood", reha: "sprung", phase: 1 };
+  dh: new Set(DH_PRE[0].ids), dhold: 30, dreps: 2, wlv: 1, diag: "osgood", reha: "sprung", phase: 1 };
 const SWIMMING = () => S.mode === "swim";
-const GUIDED = () => S.mode === "dehnen" || S.mode === "diag" || S.mode === "reha"; // feste Programme ohne Dauer/Stufe
+const GUIDED = () => S.mode === "warm" || S.mode === "dehnen" || S.mode === "diag" || S.mode === "reha"; // feste Programme ohne Dauer/Stufe
 let PLAN = [], REST = 45, NOTE = "", CUT = false;
 const $ = (id) => document.getElementById(id);
 const STORE = "injurio_v1";
@@ -896,7 +950,8 @@ function load() {
     (d.eq || []).forEach((e) => EQUIP[e] && S.eq.add(e));
     if (DURATIONS.includes(d.dur)) S.dur = d.dur;
     if (SWIM_DUR.includes(d.sdur)) S.sdur = d.sdur;
-    if (d.mode === "swim" || d.mode === "dehnen") S.mode = d.mode;
+    if (d.mode === "swim" || d.mode === "dehnen" || d.mode === "warm") S.mode = d.mode;
+    if (WU_LV[d.wlv]) S.wlv = d.wlv;
     if (Array.isArray(d.dh)) S.dh = new Set(d.dh.filter((id) => DH.some((x) => x.id === id)));
     if (DH_HOLD.includes(d.dhold)) S.dhold = d.dhold;
     if (d.dreps >= 1 && d.dreps <= 4) S.dreps = d.dreps;
@@ -907,7 +962,7 @@ function load() {
 }
 function save() { // bewusst ohne Verletzungen, Diagnosen und Reha-Wahl (Gesundheitsdaten) – diese Modi werden auch nicht gemerkt
   const mode = S.mode === "diag" || S.mode === "reha" ? "kraft" : S.mode;
-  try { localStorage.setItem(STORE, JSON.stringify({ mode, eq: [...S.eq], dur: S.dur, sdur: S.sdur, sets: S.sets, snd: S.snd, voice: S.voice, dh: [...S.dh], dhold: S.dhold, dreps: S.dreps })); } catch (e) {}
+  try { localStorage.setItem(STORE, JSON.stringify({ mode, eq: [...S.eq], dur: S.dur, sdur: S.sdur, sets: S.sets, snd: S.snd, voice: S.voice, dh: [...S.dh], dhold: S.dhold, dreps: S.dreps, wlv: S.wlv })); } catch (e) {}
 }
 const eqOK = (e) => !e.eq || e.eq.split("|").some((q) => S.eq.has(q));
 const lvOK = (e) => S.lvl >= e.lv[0] && S.lvl <= e.lv[1];
@@ -948,11 +1003,15 @@ function renderSetup() {
   ["cardLvl", "cardEq", "cardTpl", "cardSets"].forEach((c) => { $(c).hidden = m !== "kraft"; });
   $("cardInj").hidden = m === "diag" || m === "reha";
   $("cardDur").hidden = GUIDED();
-  $("cardDh").hidden = m !== "dehnen"; $("cardDiag").hidden = m !== "diag"; $("cardReha").hidden = m !== "reha";
+  $("cardDh").hidden = m !== "dehnen"; $("cardDiag").hidden = m !== "diag"; $("cardReha").hidden = m !== "reha"; $("cardWu").hidden = m !== "warm";
   if (m === "dehnen") renderDh();
   else if (m === "diag") renderDiag();
   else if (m === "reha") renderReha();
-  if (m === "dehnen") {
+  else if (m === "warm") renderWu();
+  if (m === "warm") {
+    const n = WU.filter(injOK).length;
+    $("injNote").textContent = S.inj.size ? `Mit dieser Auswahl passen ${n} von ${WU.length} Aufwärmübungen.` : `Nichts ausgewählt – alle ${WU.length} Aufwärmübungen stehen zur Verfügung.`;
+  } else if (m === "dehnen") {
     const n = DH.filter(injOK).length;
     $("injNote").textContent = S.inj.size ? `Mit dieser Auswahl passen ${n} von ${DH.length} Dehnungen – die übrigen sind durchgestrichen.` : `Nichts ausgewählt – alle ${DH.length} Dehnungen stehen zur Verfügung.`;
   } else if (sw) {
@@ -970,7 +1029,7 @@ function renderSetup() {
   $("grpChips").innerHTML = ORDER.map((g) => { const n = avail(g).length; return `<button class="chip${S.groups.has(g) && n ? " on" : ""}" data-g="${g}" ${n ? "" : "disabled"}>${GROUPS[g]} (${n})</button>`; }).join("");
   const dk = sw ? "sdur" : "dur";
   $("durChips").innerHTML = (sw ? SWIM_DUR : DURATIONS).map((d) => `<button class="chip${S[dk] === d ? " on" : ""}" data-d="${d}">${d} Min.</button>`).join("");
-  $("btnBuild").textContent = { kraft: "Workout zusammenstellen", swim: "Schwimm-Ersatzprogramm zusammenstellen", dehnen: "Dehnprogramm anzeigen", diag: "Programm anzeigen", reha: "Reha-Programm anzeigen" }[m];
+  $("btnBuild").textContent = { kraft: "Workout zusammenstellen", swim: "Schwimm-Ersatzprogramm zusammenstellen", dehnen: "Dehnprogramm anzeigen", diag: "Programm anzeigen", reha: "Reha-Programm anzeigen", warm: "Aufwärmprogramm anzeigen" }[m];
   $("setsVal").textContent = S.sets;
   renderSound();
 }
@@ -990,6 +1049,14 @@ function renderDh() {
 }
 function dhPlan() {
   return DH.filter((d) => S.dh.has(d.id) && injOK(d)).map((d) => { const o = Object.create(d); o.hold = S.dhold; return { ex: o, sets: S.dreps, want: S.dreps }; });
+}
+function renderWu() {
+  $("wuChips").innerHTML = [1, 2, 3].map((l) => chip(S.wlv === l, `data-wl="${l}"`, WU_LV[l])).join("");
+  $("wuInfo").innerHTML = WU_INFO;
+}
+/* Aufwärmen: alle passenden Übungen, die Stufe kommt als erste Anweisung dazu */
+function wuPlan() {
+  return WU.filter(injOK).map((e) => { const o = Object.create(e); o.c = [`<b>Stufe ${S.wlv}:</b> ${e.wl[S.wlv - 1]}`].concat(e.c); return { ex: o, sets: e.id === "wu_lauf" ? 1 : 2, want: 2 }; });
 }
 function renderDiag() {
   $("diagChips").innerHTML = Object.keys(DIAG).map((k) => chip(S.diag === k, `data-dg="${k}"`, DIAG[k].n)).join("");
@@ -1035,6 +1102,7 @@ $("dhMinus").onclick = () => { S.dreps = Math.max(1, S.dreps - 1); save(); rende
 $("dhPlus").onclick = () => { S.dreps = Math.min(4, S.dreps + 1); save(); renderSetup(); };
 $("diagChips").addEventListener("click", (e) => { const b = e.target.closest("[data-dg]"); if (b) { S.diag = b.dataset.dg; renderSetup(); } });
 $("rehaChips").addEventListener("click", (e) => { const b = e.target.closest("[data-rh]"); if (b) { S.reha = b.dataset.rh; renderSetup(); } });
+$("wuChips").addEventListener("click", (e) => { const b = e.target.closest("[data-wl]"); if (b) { S.wlv = +b.dataset.wl; save(); renderSetup(); } });
 $("phaseChips").addEventListener("click", (e) => { const b = e.target.closest("[data-ph]"); if (b) { S.phase = +b.dataset.ph; renderSetup(); } });
 $("setsMinus").onclick = () => { S.sets = Math.max(1, S.sets - 1); save(); renderSetup(); };
 $("setsPlus").onclick = () => { S.sets = Math.min(6, S.sets + 1); save(); renderSetup(); };
@@ -1103,7 +1171,13 @@ function buildSwim() {
 /* Dehnen, Beschwerden, Reha: feste Programme, Dauer ergibt sich aus der Auswahl */
 function buildGuided() {
   CUT = false;
-  if (S.mode === "dehnen") {
+  if (S.mode === "warm") {
+    PLAN = wuPlan(); REST = 15;
+    if (!PLAN.length) { toast("Keine passende Aufwärmübung – Auswahl anpassen"); return false; }
+    NOTE = `<b>${WU_LV[S.wlv]}.</b> Sauber vor schnell: Knie zeigen bei jeder Landung über die Füsse. Bei Schmerzen die Übung weglassen.`;
+    const out = WU.length - PLAN.length;
+    if (out) NOTE += ` ${out} Übung${out > 1 ? "en wurden" : " wurde"} wegen der Verletzung weggelassen.`;
+  } else if (S.mode === "dehnen") {
     PLAN = dhPlan(); REST = 10;
     if (!PLAN.length) { toast("Zuerst mindestens eine Dehnung auswählen"); return false; }
     NOTE = `<b>Ziehen ja, wehtun nein.</b> Langsam in die Dehnung gehen, nicht wippen, ruhig ausatmen und den Muskel lockerlassen.`;
@@ -1139,7 +1213,7 @@ function build() {
   CUT = sets < S.sets; fit(CUT);
   return true;
 }
-const holdTxt = (e) => `${e.hold} Sek.${e.sw ? "" : " halten"}`;
+const holdTxt = (e) => `${e.hold >= 90 && !(e.hold % 60) ? e.hold / 60 + " Min." : e.hold + " Sek."}${e.sw || e.an ? "" : " halten"}`;
 const dose = (it) => (it.ex.hold ? `${it.sets} × ${holdTxt(it.ex)}` : `${it.sets} × ${it.ex.r} Wiederholungen`) + (it.ex.sd ? (it.ex.sw ? " pro Arm" : " pro Seite") : "");
 const eqLabel = (e) => e.eq ? e.eq.split("|").filter((q) => S.eq.has(q)).map((q) => EQUIP[q]).join(" oder ") : "";
 /* Hinweise unter der Anleitung: je nach Übungsart andere Zeilen */
@@ -1152,15 +1226,16 @@ function renderPlan() {
   const tot = totalOf(PLAN, REST), sets = PLAN.reduce((a, it) => a + it.sets, 0), m = S.mode;
   $("btnShuffle").hidden = m !== "kraft";
   $("btnStart").textContent = m === "dehnen" ? "▶ Dehnen starten" : "▶ Training starten";
-  $("scrPlan").querySelector("h1").textContent = { kraft: "Dein Workout", swim: "Dein Schwimm-Ersatz", dehnen: "Dein Dehnprogramm", diag: "Dein Programm", reha: "Dein Reha-Programm" }[m];
+  $("scrPlan").querySelector("h1").textContent = { kraft: "Dein Workout", swim: "Dein Schwimm-Ersatz", dehnen: "Dein Dehnprogramm", diag: "Dein Programm", reha: "Dein Reha-Programm", warm: "Dein Aufwärmprogramm" }[m];
   $("planMeta").textContent = {
     swim: () => `Schwimm-Ersatz · ca. ${Math.round(tot / 60)} Min. · ${PLAN.length} Übungen${PLAN[0] && PLAN[0].sets > 1 ? ` · ${PLAN[0].sets} Durchgänge` : ""}`,
     dehnen: () => `Dehnen · ca. ${Math.round(tot / 60)} Min. · ${PLAN.length} Dehnungen · je ${S.dhold} Sek.`,
     diag: () => `${DIAG[S.diag].n} · ca. ${Math.round(tot / 60)} Min. · ${PLAN.length} Übungen`,
     reha: () => `${REHA[S.reha].n} · Phase ${S.phase} · ca. ${Math.round(tot / 60)} Min.`,
+    warm: () => `Aufwärmen · ${WU_LV[S.wlv]} · ca. ${Math.round(tot / 60)} Min. · ${PLAN.length} Übungen`,
     kraft: () => `Stufe ${LEVELS[S.lvl].n} · ca. ${Math.round(tot / 60)} Min. · ${PLAN.length} Übungen · ${sets} Sätze · ${REST} Sek. Pause`
   }[m]();
-  $("planNote").innerHTML = NOTE ? `<div class="note${GUIDED() && m !== "dehnen" ? " warn" : ""}" style="margin:0 0 14px">${NOTE}</div>` : "";
+  $("planNote").innerHTML = NOTE ? `<div class="note${m === "diag" || m === "reha" ? " warn" : ""}" style="margin:0 0 14px">${NOTE}</div>` : "";
   $("planList").innerHTML = PLAN.map((it, i) => {
     const e = it.ex;
     if (e.sw) return `<div class="row sw"><img class="strip" src="${e.img}" alt="${e.n}: Bewegungsablauf in 4 Phasen">
@@ -1169,7 +1244,7 @@ function renderPlan() {
           <div class="variants"><div><b>Im Wasser:</b> ${e.w}</div><div><b>Leichter:</b> ${e.e}</div></div></details></div></div>`;
     return `<div class="row"><svg class="fig anim" data-ex="${e.id}" viewBox="0 0 200 140"></svg>
       <div><h3>${i + 1}. ${e.n}</h3><div class="muted">${dose(it)}</div>
-        <span class="tag">${e.dh ? "Dehnen · " + DH_RG[e.rg] : GROUPS[e.g] || e.g}</span>${e.eq ? `<span class="tag eq">${eqLabel(e)}</span>` : ""}
+        <span class="tag">${e.dh ? "Dehnen · " + DH_RG[e.rg] : e.wl ? WU_LV[S.wlv] : GROUPS[e.g] || e.g}</span>${e.eq ? `<span class="tag eq">${eqLabel(e)}</span>` : ""}
         <details><summary>Anleitung</summary><ul class="cues">${e.c.map((c) => `<li>${c}</li>`).join("")}</ul>
           <div class="variants">${varsHtml(e)}</div>
           ${e.su ? `<div class="setup"><b>Aufbau:</b> ${e.su}</div>` : ""}</details></div>
@@ -1313,7 +1388,7 @@ function finish() {
   const sets = PLAN.reduce((a, it) => a + it.sets, 0);
   $("scrDone").querySelector("p").textContent = {
     swim: "Stark – so bleibt deine Schwimmtechnik in Form.", dehnen: "Gut gemacht – regelmässig (2–3× pro Woche) dehnen bringt am meisten.",
-    diag: "Stark! Merke dir, wie es sich heute und morgen früh anfühlt (Schmerz-Ampel).", reha: "Stark! Wird es morgen nicht schlimmer, bist du auf gutem Weg.",
+    diag: "Stark! Merke dir, wie es sich heute und morgen früh anfühlt (Schmerz-Ampel).", reha: "Stark! Wird es morgen nicht schlimmer, bist du auf gutem Weg.", warm: "Gut aufgewärmt – jetzt bist du bereit für den Sport.",
     kraft: "Stark – du hast trotz Verletzung trainiert." }[S.mode];
   $("doneStats").innerHTML = `<div><b>${Math.max(1, Math.round(R.real / 60))}</b>Minuten</div><div><b>${PLAN.length}</b>Übungen</div><div><b>${sets}</b>Sätze</div>`;
   show("scrDone");
@@ -1348,7 +1423,7 @@ function loop(ts) {
    START
    ===================================================================== */
 DH.forEach((e) => { e.dh = 1; e.hold = 30; e.g = "Dehnen"; });
-EX.concat(XT, DH).forEach((e) => { e.F = e.f.map(resolve); EXM[e.id] = e; });
+EX.concat(XT, DH, WU).forEach((e) => { e.F = e.f.map(resolve); EXM[e.id] = e; });
 SW.forEach((e) => { e.sw = 1; e.g = e.b; e.img = `img/schwimmen/${e.id}.jpg`; e.F = [resolve(P(0, 0, 0, [0, 0]))]; });
 load(); renderSetup(); requestAnimationFrame(loop);
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(() => {});
