@@ -1,0 +1,7 @@
+# macOS
+.DS_Store
+
+# KI-Rohbilder, von der App nicht verwendet (App-Bilder liegen in img/)
+/bilder/
+/bilder neu/
+/bilder neu neu/
