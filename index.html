@@ -135,6 +135,7 @@
   .bar.step { height: 14px; margin: 8px 0 10px; }
   .bar.step i { background: var(--ph); }
   .run-meta { display: flex; justify-content: space-between; font-size: 15px; color: var(--muted); margin-top: 5px; font-variant-numeric: tabular-nums; }
+  .run-stop { background: var(--danger-soft); border-radius: 8px; padding: 4px 10px; font-size: 14px; line-height: 1.3; margin-top: 6px; }
   .run-main { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; min-height: 0; align-items: center; }
   .run-fig { min-width: 0; }
   .run-fig svg.fig { border: 4px solid var(--ph); max-height: 62vh; }
@@ -300,7 +301,7 @@
 
   <button class="btn primary big" id="btnBuild">Workout zusammenstellen</button>
   <div class="foot">Es werden keine persönlichen Daten gespeichert – nur Material, Dauer, Sätze, Dehnauswahl und Ton-Einstellung auf diesem Gerät. Diagnosen und Verletzungen werden nie gespeichert.
-    <div id="appVersionLabel" class="version-label">v2026-12-24.1</div>
+    <div id="appVersionLabel" class="version-label">v2026-12-24.2</div>
   </div>
 </div>
 
@@ -325,6 +326,7 @@
   <div>
     <div class="bar"><i id="rBar"></i></div>
     <div class="run-meta"><span id="rPos"></span><span id="rLeft"></span></div>
+    <div class="run-stop"><b>🛑 Sofort stoppen</b> bei stechendem Schmerz, Schwindel, Atemnot, Brustschmerz oder Taubheit.</div>
   </div>
   <div class="run-main">
     <div class="run-fig">
@@ -764,42 +766,56 @@ const AMPEL = `<p><b>Schmerz-Ampel</b> (0 = kein Schmerz, 10 = stärkster Schmer
   <li>🟢 <b>0–2:</b> passt – weitermachen. Ein Ziehen oder Müdewerden im Muskel ist normal.</li>
   <li>🟡 <b>3–4:</b> leichtere Variante, weniger tief oder weniger Wiederholungen.</li>
   <li>🔴 <b>ab 5</b>, stechender Schmerz oder <b>am nächsten Morgen schlimmer</b> als vorher: Übung weglassen, Lehrperson informieren und ärztlich abklären lassen.</li></ul>`;
+/* Warnzeichen («rot»): vor dem Programm ärztlich abklären. STOPP: Abbruchkriterien für alle Programme */
+const STOPP = `<b>🛑 Sofort stoppen und Lehrperson informieren</b> bei stechendem Schmerz, Schwindel, Atemnot, Brustschmerz, Kribbeln oder Taubheit – oder wenn ein Gelenk anschwillt, blockiert oder wegknickt.`;
+const KRANK = `Bei Gehirnerschütterung, Fieber oder Krankheit: kein Training. Nach einer Gehirnerschütterung erst wieder mit ärztlicher Freigabe.`;
+const ROT_HUEFTE = "Du hinkst, oder auch Hüfte, Leiste oder Oberschenkel tun weh. Knieschmerz kann im Wachstum von der Hüfte kommen – noch heute abklären lassen.";
+const ROT_KNIE = [ROT_HUEFTE, "Das Knie ist stark geschwollen, blockiert oder knickt weg.", "Der Schmerz kommt auch nachts oder in Ruhe."];
+const ROT_FUSS = ["Du kannst nach dem Umknicken keine 4 Schritte gehen.", "Es schmerzt, wenn du auf den Knochen am Knöchel oder am Mittelfuss drückst – es könnte ein Knochenbruch sein."];
+const ROT_ABRISS = "Es hat «geknallt» oder plötzlich gerissen, oder du hinkst. Im Wachstum kann statt des Muskels ein Stück Knochen abreissen – nicht dehnen.";
+const rotHtml = (rot) => `<div class="note warn"><p style="margin:0 0 4px"><b>⚠️ Kein Training, zuerst ärztlich abklären, wenn:</b></p><ul class="cues">${rot.map((z) => `<li>${z}</li>`).join("")}</ul><p style="margin:6px 0 0">${KRANK}</p></div>`;
 const KNIE_WACHSTUM = [["quad_iso", 2, 8], ["wandsitz", 3, 30], ["bridge", 2, 12], ["seitheben", 2, 12], ["beinheben_gestreckt", 2, 10], ["d_quad", 2, 30], ["d_ham", 2, 30]];
 const DIAG = {
   osgood: { n: "Morbus Osgood-Schlatter", ort: "Knie",
     was: "Schmerz und Schwellung am Knochenhöcker unterhalb der Kniescheibe. Im Wachstum zieht die Sehne des vorderen Oberschenkelmuskels stark am noch weichen Knochen. Häufig mit 10–15 Jahren bei Sprung- und Ballsportarten; heilt nach dem Wachstum fast immer aus.",
     hilft: "Belastung anpassen (Sprünge und Sprints vorübergehend reduzieren, aber aktiv bleiben), Hüfte und Oberschenkel kräftigen, Oberschenkel vorne und hinten dehnen.",
     nicht: "Tiefe Kniebeugen, auf dem Knie knien, viele Sprünge – solange es schmerzt.",
+    rot: ROT_KNIE,
     src: ["Rathleff et al. (2020, Orthop J Sports Med): Belastungsanpassung plus Knie- und Hüftkräftigung über 12 Wochen – die meisten Jugendlichen hatten danach deutlich weniger Beschwerden.", "Neuhaus et al. (2021, Phys Ther Sport): Übersichtsarbeit – konservative Behandlung (Belastung anpassen, Kräftigung, Dehnen) ist der Standard."],
     it: KNIE_WACHSTUM },
   sinding: { n: "Sinding-Larsen-Johansson", ort: "Knie",
     was: "Schmerz am unteren Rand der Kniescheibe, wo die Kniescheibensehne ansetzt. Gleiches Prinzip wie Osgood-Schlatter, nur etwas weiter oben; meist mit 10–13 Jahren bei Lauf- und Sprungsportarten.",
     hilft: "Wird gleich behandelt wie Osgood-Schlatter: Belastung anpassen, Kräftigung von Hüfte und Oberschenkel, Dehnen.",
     nicht: "Viele Sprünge, tiefe Kniebeugen und Knien – solange es schmerzt.",
+    rot: ROT_KNIE,
     src: ["Behandlung analog zu Osgood-Schlatter (Rathleff et al. 2020; Neuhaus et al. 2021). Eigene Studien zu Sinding-Larsen-Johansson gibt es kaum."],
     it: KNIE_WACHSTUM },
   sever: { n: "Morbus Sever (Ferse)", ort: "Ferse",
     was: "Schmerz hinten oder unten an der Ferse. Im Wachstum zieht die Achillessehne an der Wachstumsfuge des Fersenbeins. Häufig mit 8–14 Jahren, besonders bei Fussball und Laufen auf hartem Boden.",
     hilft: "Belastung anpassen, Wade dehnen, Wade und Fuss schmerzfrei kräftigen, gut gedämpfte Schuhe oder Fersenkissen.",
     nicht: "Barfuss auf hartem Boden rennen und springen, viele Sprünge – solange es schmerzt.",
+    rot: ["Die Ferse ist stark geschwollen, rot oder warm.", "Du kannst den Fuss nicht belasten, oder der Schmerz kommt auch nachts oder in Ruhe."],
     src: ["Wiegerinck et al. (2016, J Pediatr Orthop): Abwarten, Fersenkissen oder Physiotherapie mit Dehnen und Kräftigung – alle Gruppen wurden deutlich besser; die Übungen sind sicher.", "James et al. (2013, J Foot Ankle Res): Übersichtsarbeit zur Behandlung der Fersen-Apophysitis."],
     it: [["d_wade", 2, 30], ["d_soleus", 2, 30], ["wadenheben", 2, 12], ["handtuch", 2, 15], ["einbeinstand", 2, 30], ["bridge", 2, 12]] },
   pfss: { n: "Vorderer Knieschmerz (Patellofemorales Schmerzsyndrom)", ort: "Knie",
     was: "Schmerz rund um oder hinter der Kniescheibe, vor allem beim Treppensteigen, bei Kniebeugen oder nach langem Sitzen. Sehr häufig bei Jugendlichen, besonders bei Mädchen.",
     hilft: "Kräftigung von Hüfte und Oberschenkel hat die beste Studienlage. Belastung so dosieren, dass das Knie ruhig bleibt.",
     nicht: "Tiefe Kniebeugen und viele Sprünge, solange sie schmerzen; langes Sitzen mit stark gebeugtem Knie.",
+    rot: ROT_KNIE,
     src: ["Crossley et al. (2016, Br J Sports Med): internationaler Konsens – Hüft- und Kniekräftigung ist die empfohlene Behandlung."],
     it: [["seitheben", 2, 12], ["bridge", 2, 12], ["quad_iso", 2, 8], ["wandsitz", 3, 20], ["halbe_kniebeuge", 2, 10], ["einbeinstand", 2, 30], ["d_quad", 2, 30]] },
   umknicken: { n: "Häufiges Umknicken (instabiles Sprunggelenk)", ort: "Sprunggelenk",
     was: "Wer schon einmal umgeknickt ist, knickt leichter wieder um: Bänder und Gleichgewichtssinn im Sprunggelenk sind geschwächt.",
     hilft: "Gleichgewichtstraining auf einem Bein senkt das Risiko für erneutes Umknicken deutlich. Dazu Wade kräftigen und Landungen üben.",
     nicht: "Nach dem Umknicken lange schonen – Bewegung in schmerzfreiem Rahmen ist besser.",
+    rot: ROT_FUSS,
     src: ["McGuine & Keene (2006, Am J Sports Med): Gleichgewichtstraining bei Jugendlichen – rund 38 % weniger Umknicken.", "Doherty et al. (2017, Br J Sports Med): Übersicht – Übungstherapie mit Gleichgewichtstraining beugt erneutem Umknicken vor."],
     it: [["einbeinstand", 3, 30], ["einbein_schwung", 2, 10], ["wadenheben_einbein", 2, 10], ["huepfen", 2, 20], ["ausfallschritt", 2, 10], ["d_wade", 1, 30]] },
   ruecken: { n: "Rückenschmerzen & Rundrücken (auch Morbus Scheuermann)", ort: "Rücken",
     was: "Rückenschmerzen bei Jugendlichen sind meist harmlos (ohne Befund). Bei Morbus Scheuermann sind im Wachstum einzelne Wirbel keilförmig gewachsen – der Rücken wird runder.",
     hilft: "Bewegung statt Schonung: Rumpf und oberen Rücken kräftigen, Brust, Hüftbeuger und Oberschenkel hinten dehnen.",
     nicht: "Schmerzt es beim <b>Rückwärtsbeugen</b> (Hohlkreuz, Brücke, Turnen)? Zuerst ärztlich abklären lassen – es kann ein Ermüdungsbruch am Wirbel sein. Sofort zum Arzt bei Schmerzen in der Nacht, Fieber, Taubheit oder Schmerz, der ins Bein ausstrahlt.",
+    rot: ["Es schmerzt beim Rückwärtsbeugen, oder der Schmerz dauert schon länger als 2–3 Wochen.", "Der Schmerz kommt nachts, strahlt ins Bein aus, oder du hast Fieber.", "Ein Bein ist schwach, taub oder kribbelt.", "Du hast plötzlich Probleme mit Blase oder Darm – sofort in den Notfall."],
     src: ["Hayden et al. (2021, Cochrane Review): Bewegungstherapie lindert anhaltende Rückenschmerzen (Studien vor allem mit Erwachsenen).", "Bei Morbus Scheuermann gehören Kräftigung und Dehnung zur Standardbehandlung – Umfang mit Ärztin oder Physio absprechen."],
     it: [["deadbug", 2, 10], ["birddog", 2, 10], ["bridge", 2, 12], ["yheben", 2, 10], ["wandengel", 2, 10], ["latzug", 2, 10], ["d_brust", 2, 30], ["d_hueftbeuger", 2, 30]] }
 };
@@ -853,6 +869,7 @@ const WU_INFO = `<p><b>Wozu?</b> Aufwärmen, das gezielt Landen, Gleichgewicht, 
 const PHASES = { 1: "1 · Schützen & bewegen", 2: "2 · Aufbauen", 3: "3 · Zurück zum Sport" };
 const REHA = {
   sprung: { n: "Sprunggelenk umgeknickt", ort: "Bänderzerrung aussen am Sprunggelenk",
+    rot: ROT_FUSS,
     src: ["Kerkhoffs et al. (2012, Knee Surg Sports Traumatol Arthrosc): Leitlinie – früh belasten und üben statt ruhigstellen.", "Doherty et al. (2017, Br J Sports Med): Übungstherapie mit Gleichgewichtstraining verbessert die Funktion und beugt erneutem Umknicken vor."],
     ph: [
       { k: "Gehen ist noch nicht ganz schmerzfrei, der Fuss ist noch geschwollen. Fuss zwischen den Übungen hochlagern.",
@@ -863,6 +880,7 @@ const REHA = {
         it: [["wadenheben_einbein", 3, 12], ["einbein_schwung", 3, 10], ["huepfen", 3, 20], ["rdl_einbein", 2, 8], ["ausfallschritt", 2, 12]] }
     ] },
   ham: { n: "Zerrung Oberschenkel hinten", ort: "Muskelzerrung der Beinrückseite",
+    rot: [ROT_ABRISS, "Der Knochen am Gesäss (Sitzbein) schmerzt stark, wenn du darauf drückst oder sitzt."],
     src: ["Askling et al. (2013, Br J Sports Med): Reha mit Übungen, bei denen der Muskel unter Spannung länger wird – schnellere Rückkehr zum Sport.", "van der Horst et al. (2015, Am J Sports Med): Nordic Hamstrings – deutlich weniger Zerrungen im Amateurfussball."],
     ph: [
       { k: "Die ersten Tage: Gehen geht wieder, schnelles Gehen zieht noch. In dieser Phase nicht dehnen.",
@@ -873,6 +891,7 @@ const REHA = {
         it: [["rdl_einbein", 3, 8], ["nordic", 2, 5], ["bridge_einbein", 2, 12], ["ausfallschritt", 2, 10], ["huepfen", 2, 20]] }
     ] },
   leiste: { n: "Zerrung Leiste (Adduktoren)", ort: "Muskelzerrung innen am Oberschenkel",
+    rot: [ROT_ABRISS, "Hüfte oder Knie tun auch weh, oder du kannst die Hüfte kaum nach innen drehen – noch heute abklären lassen."],
     src: ["Harøy et al. (2019, Br J Sports Med): Kopenhagen-Übung – rund 40 % weniger Leistenprobleme bei Fussballern.", "Isometrisches Zusammendrücken der Knie lindert Leistenschmerz kurzfristig und ist ein sicherer Einstieg."],
     ph: [
       { k: "Gehen geht, seitliche Schritte und Beine spreizen ziehen noch.",
@@ -1089,6 +1108,7 @@ function renderDiag() {
   $("diagChips").innerHTML = Object.keys(DIAG).map((k) => chip(S.diag === k, `data-dg="${k}"`, DIAG[k].n)).join("");
   const d = DIAG[S.diag], tot = totalOf(progPlan(d.it), 20);
   $("diagInfo").innerHTML = `<div class="info"><p><b>Was ist das?</b> ${d.was}</p><p><b>Was hilft?</b> ${d.hilft}</p><p><b>Vorsicht:</b> ${d.nicht}</p>${srcHtml(d.src)}</div>
+    ${rotHtml(d.rot)}
     <div class="sumline"><span>${d.it.length} Übungen</span><span>Dauer ca. <b>${mmss(tot)}</b> Min.</span><span class="muted">· 3–4× pro Woche</span></div>
     <div class="note warn">${AMPEL}</div>`;
 }
@@ -1097,7 +1117,8 @@ function renderReha() {
   $("phaseChips").innerHTML = [1, 2, 3].map((p) => chip(S.phase === p, `data-ph="${p}"`, PHASES[p])).join("");
   const r = REHA[S.reha], ph = r.ph[S.phase - 1], tot = totalOf(progPlan(ph.it), 20);
   $("rehaInfo").innerHTML = `<div class="info"><p><b>${r.n}</b> · ${r.ort}</p><p><b>Diese Phase passt, wenn:</b> ${ph.k}</p>
-    <p>Klappt die Phase ein paar Tage lang schmerzfrei und ohne Schwellung am nächsten Tag, darfst du zur nächsten wechseln. Wird es schlimmer: eine Phase zurück.</p>${srcHtml(r.src)}</div>
+    <p>Klappt die Phase ein paar Tage lang schmerzfrei und ohne Schwellung am nächsten Tag, darfst du zur nächsten wechseln. Wird es schlimmer: ${S.phase === 1 ? "aufhören und ärztlich abklären lassen" : "eine Phase zurück"}.</p>${S.phase === 3 ? "<p><b>Achtung:</b> Phase 3 ist keine Sportfreigabe. Wann du wieder voll mitmachst, entscheiden Ärztin, Arzt oder Physio.</p>" : ""}${srcHtml(r.src)}</div>
+    ${rotHtml(r.rot)}
     <div class="sumline"><span>${ph.it.length} Übungen</span><span>Dauer ca. <b>${mmss(tot)}</b> Min.</span><span class="muted">· täglich bis jeden 2. Tag</span></div>
     <div class="note warn">${AMPEL}</div>`;
 }
@@ -1278,6 +1299,7 @@ function renderPlan() {
   const miss = m === "kraft" ? missingGroups() : [];
   const note = NOTE + (miss.length ? `${NOTE ? " " : ""}Keine passende Übung (Verletzung, Stufe oder Material) für: ${miss.map((g) => `«${g}»`).join(", ")}.` : "");
   $("planNote").innerHTML = note ? `<div class="note${m === "diag" || m === "reha" ? " warn" : ""}" style="margin:0 0 14px">${note}</div>` : "";
+  $("planNote").innerHTML += `<div class="note warn" style="margin:0 0 14px">${STOPP}</div>`;
   $("planList").innerHTML = PLAN.map((it, i) => {
     const e = it.ex;
     if (e.sw) return `<div class="row sw"><img class="strip" src="${e.img}" alt="${e.n}: Bewegungsablauf in 4 Phasen">
