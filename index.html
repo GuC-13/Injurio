@@ -300,7 +300,7 @@
 
   <button class="btn primary big" id="btnBuild">Workout zusammenstellen</button>
   <div class="foot">Es werden keine persönlichen Daten gespeichert – nur Material, Dauer, Sätze, Dehnauswahl und Ton-Einstellung auf diesem Gerät. Diagnosen und Verletzungen werden nie gespeichert.
-    <div id="appVersionLabel" class="version-label">v2026-12-08.3</div>
+    <div id="appVersionLabel" class="version-label">v2026-12-24.1</div>
   </div>
 </div>
 
@@ -587,7 +587,7 @@ const SW = [
     c: ["Aufrecht stehen, ein Arm kreist gestreckt nach hinten", "Der Arm streift beim Hochgehen fast das Ohr", "Hüfte und Oberkörper bleiben ruhig"],
     w: "Das ist genau der Weg des Arms beim Rückenschwimmen.", e: "Langsamer und kleinere Kreise" },
   { id: "s03", n: "Rumpfdrehung", b: "Aufwärmen", x: ["ruecken", "huefte"], pt: 1.5,
-    c: ["Langsitz, Beine gestreckt, Arme vor der Brust verschränkt", "Schultern und Oberkörper drehen abwechselnd nach links und rechts – nicht nur der Kopf", "Becken bleibt ruhig, Wirbelsäule lang"],
+    c: ["Langsitz, Beine gestreckt, Hände auf den Schultern", "Schultern und Oberkörper drehen abwechselnd nach links und rechts – nicht nur der Kopf", "Becken bleibt ruhig, Wirbelsäule lang"],
     w: "Beim Kraulen und Rückenschwimmen dreht der ganze Körper um seine Längsachse mit.", e: "Knie leicht anwinkeln" },
   { id: "s04", n: "Kraularmzug", b: "Technik Arme", x: ["schulter", "ellbogen", "ruecken"], sd: 1, pt: 1,
     c: ["Vorgebeugt stehen, Knie leicht gebeugt, Rücken gerade; eine Hand stützt auf dem Oberschenkel", "Der andere Arm streckt sich weit nach vorne, dann bleibt der Ellbogen oben und der Unterarm kippt nach unten", "Hand unter dem Bauch bis zum Oberschenkel nach hinten drücken, Ellbogen hoch und locker nach vorne zurückführen"],
@@ -885,7 +885,7 @@ const REHA = {
 };
 const MODES = {
   kraft: { n: "💪 Krafttraining", t: "Krafttraining für den Sportunterricht – Übungen, die die Verletzung belasten, fallen weg." },
-  swim: { n: "🏊 Schwimm-Ersatz", t: "Für alle, die nicht schwimmen können: Schwimmtechnik an Land." },
+  swim: { n: "🏊 Schwimm-Ersatz", t: "Für alle, die heute nicht ins Wasser können: Schwimmtechnik an Land." },
   warm: { n: "🔥 Aufwärmen (FIFA 11+ Kids)", t: "Verletzungen vorbeugen: Aufwärmprogramm mit Laufen, Landen, Gleichgewicht und Fallen (angelehnt an FIFA 11+ Kids)." },
   dehnen: { n: "🧘 Dehnen", t: "Eigenes Dehnprogramm: auswählen, was gedehnt werden soll – die Dauer rechnet sich automatisch." },
   diag: { n: "🩺 Beschwerden", t: "Programm bei einer ärztlichen Diagnose, z. B. Osgood-Schlatter, Morbus Sever oder vorderer Knieschmerz." },
@@ -989,6 +989,8 @@ function save() { // bewusst ohne Verletzungen, Diagnosen und Reha-Wahl (Gesundh
   try { localStorage.setItem(STORE, JSON.stringify({ mode, eq: [...S.eq], dur: S.dur, sdur: S.sdur, sets: S.sets, snd: S.snd, voice: S.voice, dh: [...S.dh], dhold: S.dhold, dreps: S.dreps, wlv: S.wlv })); } catch (e) {}
 }
 const eqOK = (e) => !e.eq || e.eq.split("|").some((q) => S.eq.has(q));
+/* abwechselnd links/rechts (3 Posen, ohne Seitenwechsel): Wiederholungen müssen gerade sein */
+const altSides = (e) => e.f && e.f.length === 3 && !e.sd && !e.hold && e.id !== "huepfen";
 const lvOK = (e) => S.lvl >= e.lv[0] && S.lvl <= e.lv[1];
 const injOK = (e) => !e.x.some((r) => S.inj.has(r));
 /* Bleiben wegen Verletzung weniger als 2 Übungen der Stufe übrig, kommen leichtere Übungen dazu
@@ -1003,7 +1005,7 @@ function avail(g) {
 function lvEx(e) {
   const L = LEVELS[S.lvl], o = Object.create(e);
   if (e.hold) o.hold = Math.max(10, Math.round(e.hold * L.fh / 5) * 5);
-  else o.r = e.rl ? e.rl[S.lvl - 1] : Math.max(4, Math.round(e.r * L.f / (e.r >= 15 ? 2 : 1)) * (e.r >= 15 ? 2 : 1));
+  else { const q = e.r >= 15 || altSides(e) ? 2 : 1; o.r = e.rl ? e.rl[S.lvl - 1] : Math.max(4, Math.round(e.r * L.f / q) * q); }
   return o;
 }
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -1044,7 +1046,7 @@ function renderSetup() {
     $("injNote").textContent = S.inj.size ? `Mit dieser Auswahl passen ${n} von ${SW.length} Schwimmübungen.` : `Nichts ausgewählt – alle ${SW.length} Schwimmübungen stehen zur Verfügung.`;
   } else {
     const nOk = ORDER.reduce((a, g) => a + avail(g).length, 0);
-    $("injNote").textContent = S.inj.size ? `Mit dieser Auswahl passen ${nOk} von ${EX.length} Übungen.` : `Nichts ausgewählt – alle ${nOk} mit dem Material möglichen Übungen stehen zur Verfügung.`;
+    $("injNote").textContent = S.inj.size ? `Mit dieser Auswahl (Verletzung, Stufe, Material) passen ${nOk} von ${EX.length} Übungen.` : `Nichts ausgewählt – alle ${nOk} mit dem Material möglichen Übungen stehen zur Verfügung.`;
   }
   $("lvlChips").innerHTML = Object.keys(LEVELS).map((l) => `<button class="chip${S.lvl === +l ? " on" : ""}" data-l="${l}" aria-pressed="${S.lvl === +l}">${LEVELS[l].p}<span class="lvn"> · ${LEVELS[l].n}</span></button>`).join("");
   $("eqChips").innerHTML = `<button class="chip on fixed" disabled style="opacity:.7;text-decoration:none">Matte</button><button class="chip on fixed" disabled style="opacity:.7;text-decoration:none">Wand</button>` +
@@ -1247,8 +1249,12 @@ function build() {
   CUT = sets < S.sets; fit(CUT);
   return true;
 }
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const repsTxt = (e) => `${e.r} Wiederholungen${altSides(e) ? ` (abwechselnd, ${e.r / 2} pro Seite)` : ""}`;
+/* Muskelgruppen der Vorlage, für die mit dieser Auswahl nichts übrig bleibt */
+const missingGroups = () => ORDER.filter((g) => S.groups.has(g) && !avail(g).length).map((g) => GROUPS[g]);
 const holdTxt = (e) => `${e.hold >= 90 && !(e.hold % 60) ? e.hold / 60 + " Min." : e.hold + " Sek."}${e.sw || e.an ? "" : " halten"}`;
-const dose = (it) => (it.ex.hold ? `${it.sets} × ${holdTxt(it.ex)}` : `${it.sets} × ${it.ex.r} Wiederholungen`) + (it.ex.sd ? (it.ex.sw ? " pro Arm" : " pro Seite") : "");
+const dose = (it) => (it.ex.hold ? `${it.sets} × ${holdTxt(it.ex)}` : `${it.sets} × ${repsTxt(it.ex)}`) + (it.ex.sd ? (it.ex.sw ? " pro Arm" : " pro Seite") : "");
 const eqLabel = (e) => e.eq ? e.eq.split("|").filter((q) => S.eq.has(q)).map((q) => EQUIP[q]).join(" oder ") : "";
 /* Hinweise unter der Anleitung: je nach Übungsart andere Zeilen */
 function varsHtml(e) {
@@ -1262,14 +1268,16 @@ function renderPlan() {
   $("btnStart").textContent = m === "dehnen" ? "▶ Dehnen starten" : "▶ Training starten";
   $("scrPlan").querySelector("h1").textContent = { kraft: "Dein Workout", swim: "Dein Schwimm-Ersatz", dehnen: "Dein Dehnprogramm", diag: "Dein Programm", reha: "Dein Reha-Programm", warm: "Dein Aufwärmprogramm" }[m];
   $("planMeta").textContent = {
-    swim: () => `Schwimm-Ersatz · ca. ${Math.round(tot / 60)} Min. · ${PLAN.length} Übungen${PLAN[0] && PLAN[0].sets > 1 ? ` · ${PLAN[0].sets} Durchgänge` : ""}`,
-    dehnen: () => `Dehnen · ca. ${Math.round(tot / 60)} Min. · ${PLAN.length} Dehnungen · je ${S.dhold} Sek.`,
-    diag: () => `${DIAG[S.diag].n} · ca. ${Math.round(tot / 60)} Min. · ${PLAN.length} Übungen`,
+    swim: () => `Schwimm-Ersatz · ca. ${Math.round(tot / 60)} Min. · ${plural(PLAN.length, "Übung", "Übungen")}${PLAN[0] && PLAN[0].sets > 1 ? ` · ${PLAN[0].sets} Durchgänge` : ""}`,
+    dehnen: () => `Dehnen · ca. ${Math.round(tot / 60)} Min. · ${plural(PLAN.length, "Dehnung", "Dehnungen")} · je ${S.dhold} Sek.`,
+    diag: () => `${DIAG[S.diag].n} · ca. ${Math.round(tot / 60)} Min. · ${plural(PLAN.length, "Übung", "Übungen")}`,
     reha: () => `${REHA[S.reha].n} · Phase ${S.phase} · ca. ${Math.round(tot / 60)} Min.`,
-    warm: () => `Aufwärmen · ${WU_LV[S.wlv]} · ca. ${Math.round(tot / 60)} Min. · ${PLAN.length} Übungen`,
-    kraft: () => `Stufe ${LEVELS[S.lvl].n} · ca. ${Math.round(tot / 60)} Min. · ${PLAN.length} Übungen · ${sets} Sätze · ${REST} Sek. Pause`
+    warm: () => `Aufwärmen · ${WU_LV[S.wlv]} · ca. ${Math.round(tot / 60)} Min. · ${plural(PLAN.length, "Übung", "Übungen")}`,
+    kraft: () => `Stufe ${LEVELS[S.lvl].n} · ca. ${Math.round(tot / 60)} Min. · ${plural(PLAN.length, "Übung", "Übungen")} · ${plural(sets, "Satz", "Sätze")} · ${REST} Sek. Pause`
   }[m]();
-  $("planNote").innerHTML = NOTE ? `<div class="note${m === "diag" || m === "reha" ? " warn" : ""}" style="margin:0 0 14px">${NOTE}</div>` : "";
+  const miss = m === "kraft" ? missingGroups() : [];
+  const note = NOTE + (miss.length ? `${NOTE ? " " : ""}Keine passende Übung (Verletzung, Stufe oder Material) für: ${miss.map((g) => `«${g}»`).join(", ")}.` : "");
+  $("planNote").innerHTML = note ? `<div class="note${m === "diag" || m === "reha" ? " warn" : ""}" style="margin:0 0 14px">${note}</div>` : "";
   $("planList").innerHTML = PLAN.map((it, i) => {
     const e = it.ex;
     if (e.sw) return `<div class="row sw"><img class="strip" src="${e.img}" alt="${e.n}: Bewegungsablauf in 4 Phasen">
@@ -1303,7 +1311,7 @@ $("btnStart").onclick = $("btnAgain").onclick = () => startRun();
    ===================================================================== */
 let AC = null;
 function initAudio() {
-  try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); } catch (e) {}
+  try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state !== "running") AC.resume(); } catch (e) {}
 }
 function beep(f, d, v) {
   if (!S.snd || !AC) return;
@@ -1330,7 +1338,7 @@ document.addEventListener("visibilitychange", () => { if (!R.on) return; if (doc
 
 function startRun() {
   initAudio();
-  R.steps = stepsOf(PLAN, REST); R.k = 0; R.el = 0; R.real = 0; R.on = true;
+  R.steps = stepsOf(PLAN, REST); R.k = 0; R.el = 0; R.real = 0; R.on = true; R.mute = false;
   R.total = R.steps.reduce((a, s) => a + s.dur, 0);
   show("scrRun"); setPaused(false); wake(); enter();
 }
@@ -1338,6 +1346,7 @@ function setPaused(p) {
   R.paused = p; $("scrRun").classList.toggle("paused", p);
   $("rPause").textContent = p ? "▶ Fortsetzen" : "⏸ Pause";
   if (p && window.speechSynthesis) speechSynthesis.cancel();
+  if (!p) { R.last = performance.now(); if (R.mute) announce(); } // Zeit in der Pause (auch im Beenden-Dialog) zählt nicht
 }
 function go(k) {
   if (k >= R.steps.length) return finish();
@@ -1352,7 +1361,7 @@ function enter() {
   const side = st.ty === "work" && e.sd ? (st.side ? " · rechte Seite" : " · linke Seite") : "";
   const sideTxt = st.ty === "work" && e.sd ? (e.sw ? (st.side ? " · rechter Arm" : " · linker Arm") : side) : "";
   $("rSet").textContent = e.sw ? `${e.b}${it.sets > 1 ? ` · Durchgang ${st.s} von ${it.sets}` : ""}${sideTxt} · ${holdTxt(e)}${e.sd ? " pro Arm" : ""}`
-    : `${e.dh ? "Durchgang" : "Satz"} ${st.s} von ${it.sets}${side} · ${e.hold ? holdTxt(e) : e.r + " Wiederholungen"}${e.sd ? " pro Seite" : ""}`;
+    : `${e.dh ? "Durchgang" : "Satz"} ${st.s} von ${it.sets}${side} · ${e.hold ? holdTxt(e) : repsTxt(e)}${e.sd ? " pro Seite" : ""}`;
   $("rCues").innerHTML = e.c.map((c) => `<li>${c}</li>`).join("");
   $("rVar").innerHTML = varsHtml(e);
   $("rFig").style.display = e.sw ? "none" : ""; $("rImg").hidden = !e.sw; // SVG kennt .hidden nicht
@@ -1362,12 +1371,17 @@ function enter() {
   if (showSetup) $("rSetup").innerHTML = `<b>Aufbau:</b> ${e.su}`;
   $("rPlus").hidden = st.ty === "work";
   $("rPos").textContent = `Übung ${st.i + 1} von ${PLAN.length}`;
+  if (R.paused) R.mute = true; else announce(); // in der Pause weitergeblättert: Ansage erst beim Fortsetzen
+  draw();
+}
+function announce() {
+  const st = R.steps[R.k], e = PLAN[st.i].ex;
+  R.mute = false;
   if (st.ty === "work" && e.dh) { beep(1175, 0.4); say((e.sd ? (st.side ? "Rechte Seite. " : "Linke Seite. ") : "") + "Langsam dehnen und ruhig atmen."); }
   else if (st.ty === "work") { beep(1175, 0.4); say(e.sd ? (e.sw ? (st.side ? "Rechter Arm. Los!" : "Linker Arm. Los!") : (st.side ? "Rechte Seite. Los!" : "Linke Seite. Los!")) : "Los!"); }
   else if (st.ty === "rest") { beep(523, 0.35); say(st.newEx ? `Pause. Nächste Übung: ${e.n}.` : "Pause."); }
   else if (st.ty === "prep") say(`Erste Übung: ${e.n}. Mach dich bereit.`);
   else { beep(523, 0.25); say("Seite wechseln."); }
-  draw();
 }
 function cues(st, p, n) {
   const e = PLAN[st.i].ex;
@@ -1423,8 +1437,8 @@ function finish() {
   $("scrDone").querySelector("p").textContent = {
     swim: "Stark – so bleibt deine Schwimmtechnik in Form.", dehnen: "Gut gemacht – regelmässig (2–3× pro Woche) dehnen bringt am meisten.",
     diag: "Stark! Merke dir, wie es sich heute und morgen früh anfühlt (Schmerz-Ampel).", reha: "Stark! Wird es morgen nicht schlimmer, bist du auf gutem Weg.", warm: "Gut aufgewärmt – jetzt bist du bereit für den Sport.",
-    kraft: "Stark – du hast trotz Verletzung trainiert." }[S.mode];
-  $("doneStats").innerHTML = `<div><b>${Math.max(1, Math.round(R.real / 60))}</b>Minuten</div><div><b>${PLAN.length}</b>Übungen</div><div><b>${sets}</b>Sätze</div>`;
+    kraft: S.inj.size ? "Stark – du hast trotz Verletzung trainiert." : "Stark – gut trainiert." }[S.mode];
+  $("doneStats").innerHTML = `<div><b>${Math.max(1, Math.round(R.real / 60))}</b>${R.real < 90 ? "Minute" : "Minuten"}</div><div><b>${PLAN.length}</b>${PLAN.length === 1 ? "Übung" : "Übungen"}</div><div><b>${sets}</b>${sets === 1 ? "Satz" : "Sätze"}</div>`;
   show("scrDone");
 }
 $("rPause").onclick = () => { initAudio(); setPaused(!R.paused); };
@@ -1440,7 +1454,7 @@ $("rQuit").onclick = () => {
 /* Eine gemeinsame Animationsschleife für Plan-Vorschau und Training */
 function loop(ts) {
   requestAnimationFrame(loop);
-  const dt = Math.min(250, ts - R.last) / 1000; R.last = ts;
+  const dt = Math.max(0, Math.min(2000, ts - R.last)) / 1000; R.last = ts; // auch bei ruckelnder Anzeige läuft die Zeit richtig
   if (SCREEN === "scrPlan") {
     document.querySelectorAll("svg.anim").forEach((s) => { const e = EXM[s.dataset.ex]; s.innerHTML = figInner(e, freePose(e, ts / 1000)); });
   } else if (SCREEN === "scrRun" && R.on) {
